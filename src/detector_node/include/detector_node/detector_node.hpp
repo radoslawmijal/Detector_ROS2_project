@@ -24,7 +24,7 @@ class DetectorNode : public rclcpp::Node {
                 RCLCPP_INFO(this->get_logger(), "Połączono z detektorem na porcie %s z prędkością %d bps.", port.c_str(), baudrate);
 
             // Tworzenie publishera
-            publisher_ = this->create_publisher<detector_interface::msg::Frame>("detector_data", 10);
+            publisher_ = this->create_publisher<detector_interface::msg::Frame>("detector_measurements", 10);
 
             // Tworzenie timera
             timer_ = this->create_wall_timer(
@@ -33,11 +33,11 @@ class DetectorNode : public rclcpp::Node {
                 );
             }
 
-            // Wysłanie komendy START
-            std::this_thread::sleep_for(std::chrono::seconds(1));
-            this->sendCommand(0xFF, 0x53, {});
-            RCLCPP_INFO(this->get_logger(), "Wysłano komendę START");
-            std::this_thread::sleep_for(std::chrono::seconds(1));
+            // ------ Wysłanie komendy START
+            // std::this_thread::sleep_for(std::chrono::seconds(1));
+            // this->sendCommand(0xFF, 0x53, {});
+            // RCLCPP_INFO(this->get_logger(), "Wysłano komendę START");
+            // std::this_thread::sleep_for(std::chrono::seconds(1));
         }
 
         ~DetectorNode() {

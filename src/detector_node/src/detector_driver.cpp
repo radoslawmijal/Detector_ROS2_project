@@ -87,6 +87,36 @@
         return;
     }
 
+    DetectorData SendCommandAndWaitForResponse(uint8_t adrr, uint8_t command, const std::vector<uint8_t>& data_bytes, int timeout_ms) {
+
+        // Mutex do ochrony danych
+        std::lock_guard<std::mutex> lock(serial_port_mutex_);
+
+        // Wysłanie komendy
+        sendCommand(adrr, command, data_bytes);
+
+        // Czekanie na odpowiedź
+        auto start_time = std::chrono::steady_clock::now();
+        DetectorData resposne;
+        data.is_valid = false;
+
+        // Sprawdzenie czy to ta komenda
+        while(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start_time).count() < timeout_ms){
+            response = readData();
+            if(response.command == command){
+                return response;
+                }
+            }
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        
+        // Brak odpowiedzi
+        response.is_valid = false;
+        response.error_msg = "Timeout. Nie otrzymano odpowiedzi.";
+        return response;
+
+    }
+
     uint16_t DetectorDriver::calculateChecksum(const std::vector<uint8_t>& buffer, const int dataSize) {
 
         uint32_t crc = 0;

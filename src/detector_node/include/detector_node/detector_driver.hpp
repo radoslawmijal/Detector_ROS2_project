@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <thread>
 #include <chrono>
+#include <mutex>
 
 struct DetectorData {
     bool is_valid = false;                      // sprawdzanie poprawnosci wiadomosci
@@ -30,13 +31,16 @@ public:
     bool isConnected() const { return serial_port_.isOpen(); }
     void sendCommand(uint8_t adrr, uint8_t command, const std::vector<uint8_t>& data_bytes);
 
+    DetectorData sendCommandAndWaitForResponse(uint8_t adrr, uint8_t command, const std::vector<uint8_t>& data_bytes, int timeout_ms);
     DetectorData readData();
 
 private:
     std::string port_name_;
     serial::Serial serial_port_;
     uint32_t baudrate_;
+    std::mutex serial_mutex_;
 
+    // Funkcje pomocnicze
     uint16_t calculateChecksum(const std::vector<uint8_t>& buffer, const int dataSize);
     size_t getExpectedDataLength(uint8_t command);
     DetectorData parseFrame(const std::vector<uint8_t>& buffer);
