@@ -1,8 +1,14 @@
+## @namespace mock_detector
+# @brief Skrypt symulujący wysyłanie oraz odbieranie danych na porcie szeregowym. 
+#
+# Skrypt działa na porcie o nazwie <b>/tmp/ttyV0</b> (port wirtualny). Drugi port szeregowy widnieje pod nazwą <b>/tmp/ttyV1</b> (port wirtualny).  
+
 import serial
 import time
 
-# Zaktualizowana funkcja liczenia sumy kontrolnej
-# Precyzyjne odzwierciedlenie C++ (uint32_t, przesunięcia bitowe i maski)
+## @brief Funkcja obliczająca sumę kontrolną ramki danych.
+# @param data - ramka danych, do obliczenia sumy kontrolnej
+# @return Suma kontrolna w formacie uint16_t.
 def calculate_checksum(data):
     crc = 0
     
@@ -27,7 +33,10 @@ def calculate_checksum(data):
     # Odpowiednik: return static_cast<uint16_t>(crc);
     return crc & 0xFFFF
 
-
+## @brief Funkcja wysyłająca odpowiedź w formacie ramki danych.
+# @param ser - port szeregowy
+# @param cmd - numer komendy
+# @param payload - dane wewnątrz ramki
 def send_response_frame(ser, cmd, payload):
     """Wysyła ramkę odpowiedzi z danym payloadem."""
     header = [0x3A, 0xFF, cmd]
@@ -42,11 +51,16 @@ def send_response_frame(ser, cmd, payload):
     print(f"[DETEKTOR] Wysyłam odpowiedź: {full_frame.hex().upper()}")
     ser.write(full_frame)
 
+## @brief Funkcja wysyłająca ramkę pomiarową.
+# @param ser - port szeregowy
 def send_measurement_frame(ser):
     """Wysyła ramkę pomiarową (komenda 0x57)."""
     payload = [10, 20, 30, 40, 50, 60, 70, 80]
     send_response_frame(ser, 0x57, payload)
 
+## @brief Funkcja zwracająca oczekiwaną długość danych dla przychodzącej komendy.
+# @param command - numer komendy
+# @return Ilość bajtów danych.
 def get_expected_incoming_data_length(command):
     """Zwraca oczekiwaną długość danych dla przychodzącej komendy."""
     # Komendy bez danych od klienta
@@ -61,8 +75,9 @@ def get_expected_incoming_data_length(command):
     # Nieznana komenda
     return -1
 
+## @brief Główna funkcja programu.
+# Funkcja obsługująca łączenie się na port szeregowy, odbiór danych oraz wysyłanie <e>sztucznych</e> danych.
 def main():
-    # Pamiętaj, aby C++ słuchał na /tmp/ttyV0
     port = '/tmp/ttyV1' 
     print(f"[DETEKTOR] Uruchamianie symulatora na porcie {port}...")
     
@@ -80,12 +95,12 @@ def main():
     
     try:
         while True:
-            # 1. Zbieranie bajtów
+            # Zbieranie bajtów
             if ser.in_waiting > 0:
                 incoming_bytes = ser.read(ser.in_waiting)
                 buffer.extend(incoming_bytes)
                 
-            # 2. Oczyszczanie ze śmieci przed bitem startu
+            # Oczyszczanie ze śmieci przed bitem startu
             start_index = buffer.find(0x3A)
             if start_index == -1:
                 # Jeśli nie ma startu, czyścimy bufor
@@ -95,7 +110,7 @@ def main():
                 # Jeśli są śmieci przed startem, usuwamy je
                 buffer = buffer[start_index:]
 
-            # 3. Analiza komendy (jeśli mamy potencjalną ramkę)
+            # Analiza komendy
             if len(buffer) >= 3: # Mamy przynajmniej nagłówek (start, adr, cmd)
                 cmd = buffer[2]
                 data_len = get_expected_incoming_data_length(cmd)
@@ -137,7 +152,7 @@ def main():
                     print(f"[DETEKTOR] Nieznana komenda: {hex(cmd)}. Odrzucam bajt startowy.")
                     buffer.pop(0)
                     
-            # 4. Wysyłanie pomiarów
+            # Wysyłanie pomiarów
             if is_running and (time.time() - last_measurement_time >= 1.0):
                 send_measurement_frame(ser)
                 last_measurement_time = time.time()

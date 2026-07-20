@@ -6,16 +6,33 @@
 #include "detector_interface/srv/send_command.hpp"
 #include "detector_node/detector_driver.hpp"
 
+/**
+ * @brief Klasa dziedzicząca po klasie rclcpp::Node. Odpowiada za obsługę komunikacji oraz przesyłu danych, z wykorzystaniem struktury ROS2.
+ */
 class DetectorNode : public rclcpp::Node {
 public:
+    /**
+     * @brief Konstruktor klasy.
+     */
     DetectorNode();
+    /**
+     * @brief Destruktor klasy.
+     */
     ~DetectorNode();
 
 private:
+    /**
+     * @brief Funkcja obsługująca komendy wysyłane do wykrywacza oraz przesyłąne za pomocą serwisu ROS2.
+     * @param request - komenda wysyłana do wykrywacza (niestandardowy typ)
+     * @param response - odpowiedź otrzymana od wykrywacza (niestandardowy typ)
+     */
     void handle_command(
         const std::shared_ptr<detector_interface::srv::SendCommand::Request> request,
         std::shared_ptr<detector_interface::srv::SendCommand::Response> response);
     
+    /**
+     * @brief Funkcja cykliczna programu. Obsługuję odczyt danych oraz ich publikowanie na topic ROS2.
+     */
     void timerCallback();
 
     rclcpp::Publisher<detector_interface::msg::Frame>::SharedPtr publisher_;
