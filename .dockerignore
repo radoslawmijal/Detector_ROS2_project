@@ -1,0 +1,8 @@
+# Ignoruj katalogi generowane przez colcon
+build/
+install/
+log/
+
+# Ignoruj pliki, które nie są częścią kodu źródłowego
+.git
+doc/
