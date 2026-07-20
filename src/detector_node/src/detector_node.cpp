@@ -1,0 +1,114 @@
+#include "detector_node/detector_node.hpp"
+
+DetectorNode::DetectorNode() : Node("detector_node") {
+    // Ustawienie parametrow
+    this->declare_parameter<std::string>("serial_port", "/dev/ttyUSB0"); // wykrywacz: /dev/ttyUSB0, python: /tmp/ttyV0
+    this->declare_parameter<int>("baud_rate", 115200);
+    this->declare_parameter<int>("timeout_ms", 1000);
+
+    std::string port = this->get_parameter("serial_port").as_string();
+    int baudrate = this->get_parameter("baud_rate").as_int();
+
+    // Łączenie się z detektorem
+    driver_ = std::make_unique<DetectorDriver>(port, baudrate);
+
+    if (!driver_->connect()) {
+        RCLCPP_ERROR(this->get_logger(), "Nie można połączyć się z detektorem.");
+    } else {
+        RCLCPP_INFO(this->get_logger(), "Połączono z detektorem na porcie %s z prędkością %d bps.", port.c_str(), baudrate);
+
+        // Tworzenie publishera
+        publisher_ = this->create_publisher<detector_interface::msg::Frame>("detector_data", 10);
+
+        // Tworzenie serwisu
+        command_service_ = this->create_service<detector_interface::srv::SendCommand>(
+            "detector_command",
+            std::bind(&DetectorNode::handle_command, this, std::placeholders::_1, std::placeholders::_2));
+        RCLCPP_INFO(this->get_logger(), "Serwis 'detector_command' jest gotowy.");
+
+
+        // Tworzenie timera do publikowania danych
+        timer_ = this->create_wall_timer(
+            std::chrono::milliseconds(200),
+            std::bind(&DetectorNode::timerCallback, this)
+        );
+
+
+        // Wysyłanie komend - TESTY
+        // Odczyt parametrów
+        driver_->sendCommand(0x01, 0x55,{});
+    }
+}
+
+DetectorNode::~DetectorNode() {
+    // Zamknięcie portu
+    if(driver_ && driver_->isConnected()) {
+        driver_->disconnect();
+        RCLCPP_INFO(this->get_logger(), "Rozłączono z detektorem.");
+    }
+}
+
+
+// Implementacja funkcji handle_command
+void DetectorNode::handle_command(
+    const std::shared_ptr<detector_interface::srv::SendCommand::Request> request,
+    std::shared_ptr<detector_interface::srv::SendCommand::Response> response)
+{
+    uint8_t cmd = request->command;
+    RCLCPP_INFO(this->get_logger(), "Otrzymano komendę: adr=0x%X, cmd=0x%X", request->adrr, cmd);
+
+    // Komendy START/STOP nie oczekują odpowiedzi z danymi, więc wysyłamy i od razu zwracamy sukces
+    if (cmd == 0x53 || cmd == 0x48) { // 0x53 - START, 0x48 - STOP
+        driver_->sendCommand(request->adrr, cmd, request->data_bytes);
+        response->frame.is_valid = true;
+        response->frame.adrr = request->adrr;
+        response->frame.command = cmd;
+        RCLCPP_INFO(this->get_logger(), "Komenda START/STOP wysłana pomyślnie.");
+    } else {
+        // Pozostałe komendy oczekują odpowiedzi
+        int timeout_ms = this->get_parameter("timeout_ms").as_int();
+
+        DetectorData data = driver_->sendCommandAndWaitForResponse(
+            request->adrr,
+            cmd,
+            request->data_bytes,
+            timeout_ms
+        );
+
+        // Wypełnianie odpowiedzi
+        response->frame.is_valid = data.is_valid;
+        if (data.is_valid) {
+            response->frame.adrr = data.adrr;
+            response->frame.command = data.command;
+            response->frame.data_bytes = data.data_bytes;
+            RCLCPP_INFO(this->get_logger(), "Komenda wykonana pomyślnie, otrzymano odpowiedź.");
+        } else {
+            response->frame.error_msg = data.error_msg;
+            RCLCPP_ERROR(this->get_logger(), "Błąd wykonania komendy: %s", data.error_msg.c_str());
+        }
+    }
+}
+
+// Implementacja funkcji timerCallback
+void DetectorNode::timerCallback() {
+    DetectorData data = driver_->readData();
+
+    // Pominięcie publikowania pustych ramek
+    if (!data.is_valid && data.error_msg == "EMPTY") {
+        return;
+    }
+
+    auto message = detector_interface::msg::Frame();
+    message.is_valid = data.is_valid;
+
+    if (message.is_valid) {
+        // Wypełnianie wiadomości danymi
+        message.adrr = data.adrr;
+        message.command = data.command;
+        message.data_bytes = data.data_bytes;
+    } else {
+        // Wypełnianie wiadomości informacją o błędzie
+        message.error_msg = data.error_msg;
+    }
+    publisher_->publish(message);
+}

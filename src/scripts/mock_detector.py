@@ -28,28 +28,38 @@ def calculate_checksum(data):
     return crc & 0xFFFF
 
 
-def send_measurement_frame(ser):
-    # Przygotowanie danych pomiarowych (8 bajtów dla komendy 0x57)
-    payload = [10, 20, 30, 40, 50, 60, 70, 80]
-    
-    # Budowanie nagłówka: START_BYTE (0x3A), ADR (0xFF), CMD (0x57)
-    header = [0x3A, 0xFF, 0x57]
-    
-    # Łączymy nagłówek z danymi (aby suma była liczona z całości)
+def send_response_frame(ser, cmd, payload):
+    """Wysyła ramkę odpowiedzi z danym payloadem."""
+    header = [0x3A, 0xFF, cmd]
     frame_to_checksum = header + payload
     
-    # Obliczanie sumy
     crc = calculate_checksum(frame_to_checksum)
-    
-    # Rozbicie CRC na dolny i górny bajt (zgodnie z Little Endian)
     crc_low = crc & 0xFF
     crc_high = (crc >> 8) & 0xFF
     
     full_frame = bytes(frame_to_checksum + [crc_low, crc_high])
     
-    print(f"[DETEKTOR] Wysyłam pomiar: {full_frame.hex().upper()}")
+    print(f"[DETEKTOR] Wysyłam odpowiedź: {full_frame.hex().upper()}")
     ser.write(full_frame)
 
+def send_measurement_frame(ser):
+    """Wysyła ramkę pomiarową (komenda 0x57)."""
+    payload = [10, 20, 30, 40, 50, 60, 70, 80]
+    send_response_frame(ser, 0x57, payload)
+
+def get_expected_incoming_data_length(command):
+    """Zwraca oczekiwaną długość danych dla przychodzącej komendy."""
+    # Komendy bez danych od klienta
+    if command in [0x53, 0x48, 0x55, 0x75, 0x4B]:
+        return 0
+    # Komendy z 1 bajtem danych
+    if command in [0x47]:
+        return 1
+    # Komendy z 8 bajtami danych
+    if command in [0x50, 0x70]:
+        return 8
+    # Nieznana komenda
+    return -1
 
 def main():
     # Pamiętaj, aby C++ słuchał na /tmp/ttyV0
@@ -57,7 +67,7 @@ def main():
     print(f"[DETEKTOR] Uruchamianie symulatora na porcie {port}...")
     
     try:
-        ser = serial.Serial(port, 115200, timeout=0)
+        ser = serial.Serial(port, 115200, timeout=0.05)
     except Exception as e:
         print(f"Błąd otwarcia portu: {e}")
         return
@@ -76,35 +86,56 @@ def main():
                 buffer.extend(incoming_bytes)
                 
             # 2. Oczyszczanie ze śmieci przed bitem startu
-            while len(buffer) > 0 and buffer[0] != 0x3A:
-                buffer.pop(0)
-                
-            # 3. Analiza komendy
-            if len(buffer) >= 5:
-                addr = buffer[1]
+            start_index = buffer.find(0x3A)
+            if start_index == -1:
+                # Jeśli nie ma startu, czyścimy bufor
+                if len(buffer) > 0:
+                    buffer.clear()
+            elif start_index > 0:
+                # Jeśli są śmieci przed startem, usuwamy je
+                buffer = buffer[start_index:]
+
+            # 3. Analiza komendy (jeśli mamy potencjalną ramkę)
+            if len(buffer) >= 3: # Mamy przynajmniej nagłówek (start, adr, cmd)
                 cmd = buffer[2]
-                
-                # Tylko START i STOP (5 bajtów całkowitej długości ramki bez danych)
-                if cmd in [0x53, 0x48]: 
-                    frame = buffer[:5]
-                    print(f"\n[DETEKTOR] Odebrano ramkę komendy: {frame.hex().upper()}")
-                    
-                    # Liczymy lokalnie sumę dla weryfikacji
-                    received_crc = frame[3] | (frame[4] << 8)
-                    calculated_crc = calculate_checksum(frame[:3])
-                    
-                    if received_crc == calculated_crc:
-                        if cmd == 0x53:
-                            print("[DETEKTOR] -> Komenda START! (CRC OK)")
-                            is_running = True
-                        elif cmd == 0x48:
-                            print("[DETEKTOR] -> Komenda STOP! (CRC OK)")
-                            is_running = False
-                    else:
-                        print(f"[DETEKTOR] -> Błąd CRC dla komendy! Odebrano: {hex(received_crc)}, Oczekiwano: {hex(calculated_crc)}")
+                data_len = get_expected_incoming_data_length(cmd)
+
+                if data_len != -1:
+                    expected_frame_len = 3 + data_len + 2 # header + data + crc
+                    if len(buffer) >= expected_frame_len:
+                        frame = buffer[:expected_frame_len]
+                        data_to_checksum = frame[:-2]
                         
-                    # Wycięcie obsłużonej ramki
-                    buffer = buffer[5:]
+                        received_crc = frame[-2] | (frame[-1] << 8)
+                        calculated_crc = calculate_checksum(data_to_checksum)
+
+                        print(f"\n[DETEKTOR] Odebrano ramkę komendy: {bytes(frame).hex().upper()}")
+
+                        if received_crc == calculated_crc:
+                            payload = list(data_to_checksum[3:])
+                            if cmd == 0x53: # START
+                                print("[DETEKTOR] -> Komenda START! (CRC OK)")
+                                is_running = True
+                            elif cmd == 0x48: # STOP
+                                print("[DETEKTOR] -> Komenda STOP! (CRC OK)")
+                                is_running = False
+                            elif cmd == 0x55: # GET PARAMS
+                                print("[DETEKTOR] -> Komenda GET PARAMS! (CRC OK)")
+                                example_params = [1, 2, 3, 4, 5, 6, 7, 8]
+                                send_response_frame(ser, 0x55, example_params)
+                            elif cmd == 0x50: # SET PARAMS
+                                print(f"[DETEKTOR] -> Komenda SET PARAMS! (CRC OK) Dane: {payload}")
+                                # Odpowiadamy echem otrzymanych danych jako potwierdzenie
+                                send_response_frame(ser, 0x50, payload)
+                        else:
+                            print(f"[DETEKTOR] -> Błąd CRC! Odebrano: {hex(received_crc)}, Oczekiwano: {hex(calculated_crc)}")
+                        
+                        # Wycięcie obsłużonej ramki
+                        buffer = buffer[expected_frame_len:]
+                else:
+                    # Nieznana komenda, traktujemy jako błąd i szukamy następnego startu
+                    print(f"[DETEKTOR] Nieznana komenda: {hex(cmd)}. Odrzucam bajt startowy.")
+                    buffer.pop(0)
                     
             # 4. Wysyłanie pomiarów
             if is_running and (time.time() - last_measurement_time >= 1.0):

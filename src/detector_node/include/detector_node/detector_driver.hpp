@@ -38,7 +38,7 @@ private:
     std::string port_name_;
     serial::Serial serial_port_;
     uint32_t baudrate_;
-    std::mutex serial_mutex_;
+    std::recursive_mutex serial_mutex_;
 
     // Funkcje pomocnicze
     uint16_t calculateChecksum(const std::vector<uint8_t>& buffer, const int dataSize);

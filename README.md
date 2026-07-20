@@ -5,6 +5,19 @@ source install/setup.bash
 ros2 run detector_node detector_node 
 (Domyślny port to fizyczny na detektorze)
 ros2 run detector_node detector_node --ros-args --params-file src/detector_node/config/mock_detector_params.yaml
+lub
+ros2 run detector_node detector_node --ros-args -p serial_port:=/tmp/ttyV0
+
+Wysłanie komendy:
+Odczyt parametrow panelu nr 1
+ros2 service call /detector_command detector_interface/srv/SendCommand "{adrr: 1, command: 85, data_bytes: []}"
+
+Ustawienie parametrów
+ros2 service call /detector_command detector_interface/srv/SendCommand "{adrr: 1, command: 80, data_bytes: [11, 22, 33, 44, 55, 66, 77, 88]}"
+
+Start:
+ros2 service call /detector_command detector_interface/srv/SendCommand "{adrr: 255, command: 83, data_bytes: []}"
+
 
 Skrypt: 
 python3 mock_detector.py

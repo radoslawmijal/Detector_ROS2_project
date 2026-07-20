@@ -35,6 +35,9 @@
     }
 
     DetectorData DetectorDriver::readData() {
+        // Mutex do ochrony danych
+        std::lock_guard<std::recursive_mutex> lock(serial_mutex_);
+
         DetectorData data;
         data.is_valid = false;
 
@@ -60,6 +63,7 @@
 
     // Wysyła komendę do urządzenia
     void DetectorDriver::sendCommand(uint8_t adrr, uint8_t command, const std::vector<uint8_t>& data_bytes) {
+        std::lock_guard<std::recursive_mutex> lock(serial_mutex_);
 
         // Tworzenie ramki do wysłania
         std::vector<uint8_t> frame;
@@ -87,34 +91,29 @@
         return;
     }
 
-    DetectorData SendCommandAndWaitForResponse(uint8_t adrr, uint8_t command, const std::vector<uint8_t>& data_bytes, int timeout_ms) {
-
-        // Mutex do ochrony danych
-        std::lock_guard<std::mutex> lock(serial_port_mutex_);
+    DetectorData DetectorDriver::sendCommandAndWaitForResponse(uint8_t adrr, uint8_t command, const std::vector<uint8_t>& data_bytes, int timeout_ms) {
+        std::lock_guard<std::recursive_mutex> lock(serial_mutex_);
 
         // Wysłanie komendy
         sendCommand(adrr, command, data_bytes);
 
         // Czekanie na odpowiedź
         auto start_time = std::chrono::steady_clock::now();
-        DetectorData resposne;
-        data.is_valid = false;
+        DetectorData response;
 
-        // Sprawdzenie czy to ta komenda
-        while(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start_time).count() < timeout_ms){
+        while (std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start_time).count() < timeout_ms) {
             response = readData();
-            if(response.command == command){
+            if (response.is_valid && response.command == command) {
                 return response;
-                }
             }
-
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            // Krótka pauza, aby nie obciążać procesora
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
         
         // Brak odpowiedzi
         response.is_valid = false;
         response.error_msg = "Timeout. Nie otrzymano odpowiedzi.";
         return response;
-
     }
 
     uint16_t DetectorDriver::calculateChecksum(const std::vector<uint8_t>& buffer, const int dataSize) {

@@ -20,6 +20,7 @@ find_package(detector_interface REQUIRED)
 add_executable(detector_node
     src/main.cpp
     src/detector_driver.cpp
+    src/detector_node.cpp
 )
 
 # Zależności ament

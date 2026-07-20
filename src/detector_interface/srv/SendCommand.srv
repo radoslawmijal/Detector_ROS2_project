@@ -6,4 +6,4 @@ uint16 command
 uint8[] data_bytes
 ---
 # Response
-detector_interface/msg/Frame frame
+Frame frame
