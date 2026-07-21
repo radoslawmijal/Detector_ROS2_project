@@ -51,14 +51,14 @@ install(TARGETS
     DESTINATION lib/${PROJECT_NAME}
 )
 
-install(DIRECTORY
-    config
-    DESTINATION share/${PROJECT_NAME}
+install(FILES
+    config/detector_params.yaml
+    DESTINATION share/${PROJECT_NAME}/config
 )
 
-install(DIRECTORY
-    launch
-    DESTINATION share/${PROJECT_NAME}/
+install(FILES
+    launch/detector.launch.py
+    DESTINATION share/${PROJECT_NAME}/launch
 )
 
 ament_package()

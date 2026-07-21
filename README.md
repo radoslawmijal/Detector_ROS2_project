@@ -18,6 +18,11 @@ ros2 service call /detector_command detector_interface/srv/SendCommand "{adrr: 1
 Start:
 ros2 service call /detector_command detector_interface/srv/SendCommand "{adrr: 255, command: 83, data_bytes: []}"
 
+Plik launch:
+ros2 launch detector_node detector.launch.py
+przy uruchamianiu, upewnić się, że został zrobiony colcon build, aby plik .yaml trafil
+do katalogu install, a nastepnie zrobiono source install/setup.bash
+
 
 Skrypt: 
 python3 mock_detector.py
