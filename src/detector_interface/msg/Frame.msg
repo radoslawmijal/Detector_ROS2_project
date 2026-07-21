@@ -4,9 +4,9 @@
 bool is_valid
 
 # Wypełniane tylko gdy is_valid = true
-uint16 adrr
-uint16 command
-uint8[] data_bytes
+uint8 adrr
+uint8 command
+uint16[] data_bytes
 
 # Wypełniane tylko gdy is_valid = false
 string error_msg

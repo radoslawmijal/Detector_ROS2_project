@@ -8,7 +8,7 @@ detector_node:
     # Dla konwertera USB-RS485, zwykle: /dev/ttyUSB0
     # Dla wbudowanego portu UART, może to być: /dev/ttyAMA0 (Raspberry Pi)
     # Dla symulatora z pliku mock_detector.py: /tmp/ttyV0
-    serial_port: "/tmp/ttyV0"
+    serial_port: "/dev/ttyUSB0"
 
     # Szybkość transmisji (baud rate)
     baud_rate: 115200

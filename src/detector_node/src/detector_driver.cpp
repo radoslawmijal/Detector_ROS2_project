@@ -92,39 +92,68 @@ DetectorDriver::DetectorDriver(const std::string& port, uint32_t baudrate, bool 
     void DetectorDriver::sendCommand(uint8_t adrr, uint8_t command, const std::vector<uint8_t>& data_bytes) {
         std::lock_guard<std::recursive_mutex> lock(serial_mutex_);
 
-        // Tworzenie ramki do wysłania
-        std::vector<uint8_t> frame;
-        frame.push_back(FRAME_START_BYTE);
-        frame.push_back(adrr);
-        frame.push_back(command);
-        frame.insert(frame.end(), data_bytes.begin(), data_bytes.end());
+        if (command == 0x48) { // Specjalna obsługa komendy STOP
+            std::cout << "[DetectorDriver] Otrzymano komendę STOP. Wysyłanie 20 razy." << std::endl;
+            for (int i = 0; i < 20; ++i) {
+                std::vector<uint8_t> frame;
+                frame.push_back(FRAME_START_BYTE);
+                frame.push_back(adrr);
+                frame.push_back(command);
+                // Komenda STOP nie ma danych, więc ignorujemy data_bytes
 
-        // Obliczanie sumy kontrolnej
-        uint16_t checksum = calculateChecksum(frame);
-        frame.push_back(static_cast<uint8_t>(checksum & 0xFF));         // dolny bajt sumy kontrolnej
-        frame.push_back(static_cast<uint8_t>((checksum >> 8) & 0xFF));  // górny bajt sumy kontrolnej
-        
-        // Czyszczenie bufora wejściowego przed wysłaniem komendy
-        serial_port_.flushInput();
+                uint16_t checksum = calculateChecksum(frame);
+                frame.push_back(static_cast<uint8_t>(checksum & 0xFF));
+                frame.push_back(static_cast<uint8_t>((checksum >> 8) & 0xFF));
 
-        // Opóźnienia dodane, z uwagi na niższą wydajność przesyłu detektora
+                if (use_direction_pin_) {
+                    direction_pin_.set_value(1);
+                }
+                serial_port_.flushInput();
 
-        // Ustawienie pinu direction na TX
-        if (use_direction_pin_) {
-            direction_pin_.set_value(1);
-            std::this_thread::sleep_for(std::chrono::milliseconds(10));
-        }
+                for (const auto& byte : frame) {
+                    serial_port_.write(&byte, 1);
+                    std::this_thread::sleep_for(std::chrono::milliseconds(2));
+                }
 
-        // Wysyłanie bajtów pojedynczo
-        for (const auto& byte : frame) {
-            serial_port_.write(&byte, 1);
-            std::this_thread::sleep_for(std::chrono::milliseconds(50));
-        }
+                if (use_direction_pin_) {
+                    const auto bits_in_byte = 10;
+                    const auto transmission_time_us = static_cast<long long>(1000000.0 * bits_in_byte / baudrate_);
+                    std::this_thread::sleep_for(std::chrono::microseconds(transmission_time_us + 200));
+                    direction_pin_.set_value(0);
+                }
 
-        // Ustawienie pinu direction na RX
-        if (use_direction_pin_) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(10));
-            direction_pin_.set_value(0);
+                if (i < 19) {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+                }
+            }
+            std::cout << "[DetectorDriver] Zakończono wysyłanie komend STOP." << std::endl;
+        } else {
+            std::vector<uint8_t> frame;
+            frame.push_back(FRAME_START_BYTE);
+            frame.push_back(adrr);
+            frame.push_back(command);
+            frame.insert(frame.end(), data_bytes.begin(), data_bytes.end());
+
+            uint16_t checksum = calculateChecksum(frame);
+            frame.push_back(static_cast<uint8_t>(checksum & 0xFF));
+            frame.push_back(static_cast<uint8_t>((checksum >> 8) & 0xFF));
+            
+            if (use_direction_pin_) {
+                direction_pin_.set_value(1);
+            }
+            serial_port_.flushInput();
+
+            for (const auto& byte : frame) {
+                serial_port_.write(&byte, 1);
+                std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            }
+
+            if (use_direction_pin_) {
+                const auto bits_in_byte = 10;
+                const auto transmission_time_us = static_cast<long long>(1000000.0 * bits_in_byte / baudrate_);
+                std::this_thread::sleep_for(std::chrono::microseconds(transmission_time_us + 200));
+                direction_pin_.set_value(0);
+            }
         }
     }
 
@@ -197,11 +226,10 @@ DetectorData DetectorDriver::parseFrame(std::vector<uint8_t>& buffer) {
     // Szukaj początku ramki
     auto start_it = std::find(buffer.begin(), buffer.end(), FRAME_START_BYTE);
     if (start_it == buffer.end()) {
-        if (!buffer.empty()) {
-            // Jeśli w buforze są dane, ale nie ma startu, to są to śmieci. Czyścimy.
-            buffer.clear();
-        }
-        result.error_msg = "EMPTY"; // Brak ramki do przetworzenia
+        // Jeśli w buforze nie ma bajtu startowego, nie ma czego parsować.
+        // Aby zapobiec niekontrolowanemu rozrostowi bufora, można go wyczyścić, jeśli przekroczy pewien próg.
+        if (buffer.size() > 4096) buffer.clear();
+        result.error_msg = "Brak danych w buforze";
         return result;
     }
 
@@ -212,7 +240,7 @@ DetectorData DetectorDriver::parseFrame(std::vector<uint8_t>& buffer) {
 
     // Sprawdź, czy mamy wystarczająco danych na minimalną ramkę (nagłówek + CRC)
     if (buffer.size() < 5) {
-        result.error_msg = "Niekompletna ramka (oczekiwanie na resztę danych)";
+        result.error_msg = "Niekompletna ramka (za mało danych na nagłówek i CRC)";
         return result;
     }
 
@@ -241,11 +269,20 @@ DetectorData DetectorDriver::parseFrame(std::vector<uint8_t>& buffer) {
 
     // Skopiuj bajty danych
     if (data_length > 0) {
-        result.data_bytes.assign(buffer.begin() + 3, buffer.begin() + 3 + data_length);
+        if (data_length % 2 != 0){
+            result.error_msg = "Nieparzysta liczba bajtów danych dla wartości 16-bitowych";
+            buffer.erase(buffer.begin(), buffer.begin() + expected_frame_length);
+            return result;
+        }
+        result.data_bytes.clear();
+        result.data_bytes.reserve(data_length / 2);
+        for (int i = 0; i < data_length; i += 2) {
+            uint16_t value = static_cast<uint16_t>(buffer[3 + i]) | (static_cast<uint16_t>(buffer[3 + i + 1]) << 8);
+            result.data_bytes.push_back(value);
+        }
     } else {
         result.data_bytes.clear();
     }
-
     // Weryfikuj sumę kontrolną
     size_t crc_index = 3 + data_length;
     result.check_sum = static_cast<uint16_t>(buffer[crc_index]) | (static_cast<uint16_t>(buffer[crc_index + 1]) << 8);

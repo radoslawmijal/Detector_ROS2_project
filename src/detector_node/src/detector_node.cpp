@@ -2,7 +2,7 @@
 
 DetectorNode::DetectorNode() : Node("detector_node") {
     // Ustawienie parametrow
-    this->declare_parameter<std::string>("serial_port", "/dev/ttyUSB0"); // wykrywacz: /dev/ttyUSB0, symulator: /tmp/ttyV0
+    this->declare_parameter<std::string>("serial_port", "/dev/ttyUSB0");
     this->declare_parameter<int>("baud_rate", 115200);
     this->declare_parameter<int>("timeout_ms", 1000);
     this->declare_parameter<bool>("use_direction_pin", false);
@@ -24,8 +24,11 @@ DetectorNode::DetectorNode() : Node("detector_node") {
     } else {
         RCLCPP_INFO(this->get_logger(), "Połączono z detektorem na porcie %s z prędkością %d bps.", port.c_str(), baudrate);
 
+        // Ustawienie profilu QoS dla danych z czujników
+        auto sensor_qos = rclcpp::QoS(rclcpp::KeepLast(10)).best_effort().durability_volatile();
+
         // Tworzenie publishera
-        publisher_ = this->create_publisher<detector_interface::msg::Frame>("detector_data", 10);
+        publisher_ = this->create_publisher<detector_interface::msg::Frame>("detector_data", sensor_qos);
 
         // Tworzenie serwisu
         command_service_ = this->create_service<detector_interface::srv::SendCommand>(
@@ -34,20 +37,11 @@ DetectorNode::DetectorNode() : Node("detector_node") {
         RCLCPP_INFO(this->get_logger(), "Serwis 'detector_command' jest gotowy.");
 
 
-        // Tworzenie timera do publikowania danych
+        // Tworzenie timera do publikowania danych z rozsądną częstotliwością (np. 50 Hz)
         timer_ = this->create_wall_timer(
-            std::chrono::milliseconds(200),
+            std::chrono::milliseconds(20),
             std::bind(&DetectorNode::timerCallback, this)
         );
-
-
-        // Wysyłanie komend - TESTY
-        // Odczyt parametrów
-        //driver_->sendCommand(0x01, 0x55,{});
-        // Start
-        //driver_->sendCommand(0xFF, 0x53,{});
-        // Stop
-        //driver_->sendCommand(0xFF, 0x48,{});
     }
 }
 
@@ -103,11 +97,6 @@ void DetectorNode::handle_command(
 // Implementacja funkcji timerCallback
 void DetectorNode::timerCallback() {
     DetectorData data = driver_->readData();
-
-    // Pominięcie publikowania pustych ramek
-    if (!data.is_valid && data.error_msg == "EMPTY") {
-        return;
-    }
 
     auto message = detector_interface::msg::Frame();
     message.is_valid = data.is_valid;

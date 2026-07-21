@@ -18,6 +18,11 @@ ros2 service call /detector_command detector_interface/srv/SendCommand "{adrr: 1
 Start:
 ros2 service call /detector_command detector_interface/srv/SendCommand "{adrr: 255, command: 83, data_bytes: []}"
 
+Stop:
+ros2 service call /detector_command detector_interface/srv/SendCommand "{adrr: 255, command: 72, data_bytes: []}"
+
+
+
 Plik launch:
 ros2 launch detector_node detector.launch.py
 przy uruchamianiu, upewnić się, że został zrobiony colcon build, aby plik .yaml trafil
@@ -33,3 +38,6 @@ socat -d -d pty,raw,echo=0,link=/tmp/ttyV0 pty,raw,echo=0,link=/tmp/ttyV1
 
 pin 18 - dricetion
 konwerter, max3485
+
+dane na topicu pojawiaja sie z opoznieniem w stosunku do zmian w wykrywaniu, okolo 1.5 min
+zbadac przyczyne i poprawic
