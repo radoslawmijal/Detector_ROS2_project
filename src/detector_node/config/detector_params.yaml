@@ -1,0 +1,28 @@
+detector_node:
+  ros__parameters:
+    # Typ interfejsu: "usb", "uart", "simulation"
+    # Na podstawie tego typu można by ustawiać domyślne porty,
+    # ale wygodniej jest zdefiniować port bezpośrednio poniżej.
+
+    # Nazwa portu szeregowego.
+    # Dla konwertera USB-RS485, zwykle: /dev/ttyUSB0
+    # Dla wbudowanego portu UART, może to być: /dev/ttyAMA0 (Raspberry Pi)
+    # Dla symulatora z pliku mock_detector.py: /tmp/ttyV0
+    serial_port: "/dev/ttyUSB0"
+
+    # Szybkość transmisji (baud rate)
+    baud_rate: 115200
+
+    # Czas oczekiwania na odpowiedź z serwisu (w milisekundach)
+    timeout_ms: 1000
+
+    # ---- Zestaw ustawień, w przypadku korzystania z Raspberry Pi (RPi) ----
+
+    # Używanie pinu direction, w przypadku korzystania z RPi (w ramach testu na false, potem na true)
+    use_direction_pin: false
+
+    # Nazwa kontrolera gpio na RPi
+    gpio_chip: "gpiochip0"
+
+    # Numer pinu Direction
+    direction_pin_line: 18

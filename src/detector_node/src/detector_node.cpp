@@ -5,12 +5,19 @@ DetectorNode::DetectorNode() : Node("detector_node") {
     this->declare_parameter<std::string>("serial_port", "/dev/ttyUSB0"); // wykrywacz: /dev/ttyUSB0, symulator: /tmp/ttyV0
     this->declare_parameter<int>("baud_rate", 115200);
     this->declare_parameter<int>("timeout_ms", 1000);
+    this->declare_parameter<bool>("use_direction_pin", false);
+    this->declare_parameter<std::string>("gpio_chip", "gpiochip0");
+    this->declare_parameter<int>("direction_pin_line", 18);
 
+    // Pobranie parametrow
     std::string port = this->get_parameter("serial_port").as_string();
     int baudrate = this->get_parameter("baud_rate").as_int();
+    bool use_direction_pin = this->get_parameter("use_direction_pin").as_bool();
+    std::string gpio_chip = this->get_parameter("gpio_chip").as_string();
+    int direction_pin_line = this->get_parameter("direction_pin_line").as_int();
 
     // Łączenie się z detektorem
-    driver_ = std::make_unique<DetectorDriver>(port, baudrate);
+    driver_ = std::make_unique<DetectorDriver>(port, baudrate, use_direction_pin, gpio_chip, direction_pin_line);
 
     if (!driver_->connect()) {
         RCLCPP_ERROR(this->get_logger(), "Nie można połączyć się z detektorem.");

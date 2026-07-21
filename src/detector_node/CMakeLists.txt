@@ -15,6 +15,9 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
 find_package(detector_interface REQUIRED)
+find_package(PkgConfig REQUIRED)
+
+pkg_check_modules(GPIOD REQUIRED libgpiodcxx)
 
 # Pliki wykonywalne
 add_executable(detector_node
@@ -32,12 +35,14 @@ ament_target_dependencies(detector_node
 # Ścieżka do plików nagłówkowych
 target_include_directories(detector_node PRIVATE
     "include"
+    ${GPIOD_INCLUDE_DIRS}
     ${SERIAL_INCLUDE_DIR}
 )
 
-# Łączenie biblioteki 'serial' z projektem
+# Łączenie biblioteki 'serial' oraz 'libgpiodcxx' z projektem
 target_link_libraries(detector_node
   ${SERIAL_LIBRARY}
+  ${GPIOD_LIBRARIES}
 )
 
 # Konfiguracja instalacji
@@ -49,6 +54,11 @@ install(TARGETS
 install(DIRECTORY
     config
     DESTINATION share/${PROJECT_NAME}
+)
+
+install(DIRECTORY
+    launch
+    DESTINATION share/${PROJECT_NAME}/
 )
 
 ament_package()

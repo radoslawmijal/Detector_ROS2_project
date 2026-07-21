@@ -1,4 +1,6 @@
 detector_node:
   ros__parameters:
+    # Nazwa portu
     serial_port: "/tmp/ttyV0"
+    # Szybkość transmisji
     baudrate: 115200

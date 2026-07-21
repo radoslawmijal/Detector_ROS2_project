@@ -11,6 +11,7 @@
 #include <thread>
 #include <chrono>
 #include <mutex>
+#include <gpiod.hpp>
 
 /**
  * @brief Struktura danych z detektora.
@@ -39,8 +40,11 @@ public:
     * @brief Konstruktor sterownika.
     * @param port - nazwa portu szeregowego
     * @param baudrate - szybkość transmisji
+    * @param use_direction_pin - czy używać pinu direction
+    * @param gpio_chip - nazwa chipu GPIO
+    * @param direction_pin_line - numer linii pinu direction
     */
-    DetectorDriver(const std::string& port, uint32_t baudrate);
+    DetectorDriver(const std::string& port, uint32_t baudrate, bool use_direction_pin, const std::string& gpio_chip, int direction_pin_line);
     /**
      * @brief Destruktor sterownika.
      */
@@ -103,11 +107,19 @@ private:
      */
     DetectorData parseFrame(std::vector<uint8_t>& buffer);
 
+    // Pola klasy dla portu szeregowego
     std::string port_name_;
     serial::Serial serial_port_;
     uint32_t baudrate_;
     std::recursive_mutex serial_mutex_;
     std::vector<uint8_t> read_buffer_;
+
+    // Pola klasy dla obsługi RPi
+    bool use_direction_pin_;
+    std::string gpio_chip_name_;
+    int direction_pin_line_;
+    gpiod::chip chip_;
+    gpiod::line direction_pin_;
 };
 
 #endif // DETECTOR_DRIVER_HPP

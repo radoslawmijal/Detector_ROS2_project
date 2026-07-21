@@ -2,10 +2,14 @@
 
 static constexpr uint32_t CONNECTION_TIMEOUT_MS = 1000;
 static constexpr uint8_t FRAME_START_BYTE = 0x3A;
-    
-    DetectorDriver::DetectorDriver(const std::string& port, uint32_t baudrate)
-        : port_name_(port), baudrate_(baudrate) {}
 
+DetectorDriver::DetectorDriver(const std::string& port, uint32_t baudrate, bool use_direction_pin, const std::string& gpio_chip, int direction_pin_line)
+    : port_name_(port), 
+      baudrate_(baudrate),
+      use_direction_pin_(use_direction_pin),
+      gpio_chip_name_(gpio_chip),
+      direction_pin_line_(direction_pin_line) {}
+      
     DetectorDriver::~DetectorDriver() {
         disconnect();
     }
@@ -25,10 +29,36 @@ static constexpr uint8_t FRAME_START_BYTE = 0x3A;
             return false;
         }
 
+        // Konfiguracja pinu direction, jeśli używamy RPi
+        if (use_direction_pin_) {
+            try {
+                // Otwórz chip GPIO
+                chip_.open(gpio_chip_name_);
+                // Pobierz linię (pin)
+                direction_pin_ = chip_.get_line(direction_pin_line_);
+                // Zarezerwuj linię jako wyjście, podając nazwę konsumenta.
+                // Stan początkowy '0' (niski) oznacza tryb odbioru (RX).
+                direction_pin_.request({"detector_node", gpiod::line_request::DIRECTION_OUTPUT, 0}, 0);
+                std::cout << "Pomyślnie skonfigurowano pin kierunku GPIO." << std::endl;
+            } catch (const std::exception& e) {
+                std::cerr << "Błąd konfiguracji pinu kierunku GPIO: " << e.what() << std::endl;
+                // Jeśli GPIO zawiodło, zamknij otwarty wcześniej port szeregowy
+                if (serial_port_.isOpen()) {
+                    serial_port_.close();
+                }
+                return false;
+            }
+        }
+
         return serial_port_.isOpen();
     }
 
     void DetectorDriver::disconnect() {
+        // Zwalnianie pinu direction
+        if (use_direction_pin_ && direction_pin_.is_requested()) {
+            direction_pin_.release();
+        }
+        // Zamknięcie portu szeregowego
         if (serial_port_.isOpen()) {
             serial_port_.close();
         }
@@ -77,10 +107,24 @@ static constexpr uint8_t FRAME_START_BYTE = 0x3A;
         // Czyszczenie bufora wejściowego przed wysłaniem komendy
         serial_port_.flushInput();
 
+        // Opóźnienia dodane, z uwagi na niższą wydajność przesyłu detektora
+
+        // Ustawienie pinu direction na TX
+        if (use_direction_pin_) {
+            direction_pin_.set_value(1);
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+
         // Wysyłanie bajtów pojedynczo
         for (const auto& byte : frame) {
             serial_port_.write(&byte, 1);
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        }
+
+        // Ustawienie pinu direction na RX
+        if (use_direction_pin_) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            direction_pin_.set_value(0);
         }
     }
 
