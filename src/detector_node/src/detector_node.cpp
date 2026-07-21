@@ -2,7 +2,7 @@
 
 DetectorNode::DetectorNode() : Node("detector_node") {
     // Ustawienie parametrow
-    this->declare_parameter<std::string>("serial_port", "/dev/ttyUSB0"); // wykrywacz: /dev/ttyUSB0, python: /tmp/ttyV0
+    this->declare_parameter<std::string>("serial_port", "/dev/ttyUSB0"); // wykrywacz: /dev/ttyUSB0, symulator: /tmp/ttyV0
     this->declare_parameter<int>("baud_rate", 115200);
     this->declare_parameter<int>("timeout_ms", 1000);
 
@@ -36,7 +36,11 @@ DetectorNode::DetectorNode() : Node("detector_node") {
 
         // Wysyłanie komend - TESTY
         // Odczyt parametrów
-        driver_->sendCommand(0x01, 0x55,{});
+        //driver_->sendCommand(0x01, 0x55,{});
+        // Start
+        //driver_->sendCommand(0xFF, 0x53,{});
+        // Stop
+        //driver_->sendCommand(0xFF, 0x48,{});
     }
 }
 

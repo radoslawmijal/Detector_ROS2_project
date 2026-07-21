@@ -24,3 +24,7 @@ python3 mock_detector.py
 
 Wirtualne porty:
 socat -d -d pty,raw,echo=0,link=/tmp/ttyV0 pty,raw,echo=0,link=/tmp/ttyV1
+
+
+pin 18 - dricetion
+konwerter, max3485

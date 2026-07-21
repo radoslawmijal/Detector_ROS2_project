@@ -76,7 +76,7 @@ def get_expected_incoming_data_length(command):
     return -1
 
 ## @brief Główna funkcja programu.
-# Funkcja obsługująca łączenie się na port szeregowy, odbiór danych oraz wysyłanie <e>sztucznych</e> danych.
+# Funkcja obsługująca łączenie się z portem szeregowym, odbiór komend oraz wysyłanie symulowanych danych pomiarowych i odpowiedzi.
 def main():
     port = '/tmp/ttyV1' 
     print(f"[DETEKTOR] Uruchamianie symulatora na porcie {port}...")

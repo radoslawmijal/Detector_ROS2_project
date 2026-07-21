@@ -1,8 +1,8 @@
-    #include "detector_node/detector_driver.hpp"
+#include "detector_node/detector_driver.hpp"
 
-    #define CONNECTION_TIMEOUT_MS 1000
-    #define FRAME_START_BYTE 0x3A
-
+static constexpr uint32_t CONNECTION_TIMEOUT_MS = 1000;
+static constexpr uint8_t FRAME_START_BYTE = 0x3A;
+    
     DetectorDriver::DetectorDriver(const std::string& port, uint32_t baudrate)
         : port_name_(port), baudrate_(baudrate) {}
 
@@ -35,30 +35,27 @@
     }
 
     DetectorData DetectorDriver::readData() {
-        // Mutex do ochrony danych
         std::lock_guard<std::recursive_mutex> lock(serial_mutex_);
 
-        DetectorData data;
-        data.is_valid = false;
-
-        // Sprawdzamy, czy port jest otwarty
         if (!serial_port_.isOpen()) {
+            DetectorData data;
+            data.is_valid = false;
             data.error_msg = "Port szeregowy jest zamknięty!";
             return data;
         }
 
-        // Jeśli nie ma danych, po prostu cicho wracamy
-        if (serial_port_.available() == 0) {
-            data.error_msg = "EMPTY"; // Ustawiamy specjalną flagę
-            return data;
+        // Odczytaj nowe dane i dołącz je do naszego wewnętrznego bufora
+        size_t available = serial_port_.available();
+        if (available > 0) {
+            // Używamy tymczasowego wektora, aby uniknąć wielokrotnych realokacji read_buffer_
+            std::vector<uint8_t> new_data(available);
+            serial_port_.read(new_data, available);
+            read_buffer_.insert(read_buffer_.end(), new_data.begin(), new_data.end());
         }
 
-        // Odczyt danych z portu szeregowego
-        std::vector<uint8_t> buffer;
-        serial_port_.read(buffer, serial_port_.available());
-
-        // Parsowanie odebranych danych
-        return parseFrame(buffer);
+        // Spróbuj sparsować ramkę z naszego bufora. 
+        // parseFrame usunie z bufora przetworzone dane (poprawne lub nie).
+        return parseFrame(read_buffer_);
     }
 
     // Wysyła komendę do urządzenia
@@ -70,25 +67,21 @@
         frame.push_back(FRAME_START_BYTE);
         frame.push_back(adrr);
         frame.push_back(command);
-        if(data_bytes.size() > 0){
-            frame.insert(frame.end(), data_bytes.begin(), data_bytes.end());
-        }
+        frame.insert(frame.end(), data_bytes.begin(), data_bytes.end());
 
         // Obliczanie sumy kontrolnej
-        uint16_t checksum = calculateChecksum(frame, frame.size());
+        uint16_t checksum = calculateChecksum(frame);
         frame.push_back(static_cast<uint8_t>(checksum & 0xFF));         // dolny bajt sumy kontrolnej
         frame.push_back(static_cast<uint8_t>((checksum >> 8) & 0xFF));  // górny bajt sumy kontrolnej
         
         // Czyszczenie bufora wejściowego przed wysłaniem komendy
         serial_port_.flushInput();
 
-        // Wysyłanie ramki (wymagane dodanie opóźnienia)
+        // Wysyłanie bajtów pojedynczo
         for (const auto& byte : frame) {
             serial_port_.write(&byte, 1);
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
         }
-
-        return;
     }
 
     DetectorData DetectorDriver::sendCommandAndWaitForResponse(uint8_t adrr, uint8_t command, const std::vector<uint8_t>& data_bytes, int timeout_ms) {
@@ -116,15 +109,15 @@
         return response;
     }
 
-    uint16_t DetectorDriver::calculateChecksum(const std::vector<uint8_t>& buffer, const int dataSize) {
+    uint16_t DetectorDriver::calculateChecksum(const std::vector<uint8_t>& frame_part) {
 
         uint32_t crc = 0;
 
         // Pętla po wszystkich bajtach w buforze
-        // Algorytm wyliczania crc
-        for (int i = 0; i < dataSize; i++) {
+        for (size_t i = 0; i < frame_part.size(); i++) {
+            const auto& byte = frame_part[i];
             crc = (unsigned char)(crc >> 8) | (crc << 8);
-            crc ^= buffer[i];
+            crc ^= byte;
             crc ^= (unsigned char)(crc & 0xFF) >> 4;
             crc ^= (crc << 8) << 4;
             crc ^= ((crc & 0xFF) << 4) << 1;
@@ -132,7 +125,7 @@
         return static_cast<uint16_t>(crc);
     }
 
-    size_t DetectorDriver::getExpectedDataLength(uint8_t command) {
+    int DetectorDriver::getExpectedDataLength(uint8_t command) {
     switch (command) {
         case 0x53: // Start 
         case 0x48: // Stop 
@@ -149,71 +142,81 @@
         case 0x4B: // Parametry domyślne 
             return 8;
         default:
-            return 0; 
+            return -1; // Zwracamy błąd dla nieznanej komendy
     }
 }
 
-DetectorData DetectorDriver::parseFrame(const std::vector<uint8_t>& buffer) {
+DetectorData DetectorDriver::parseFrame(std::vector<uint8_t>& buffer) {
     DetectorData result;
     result.is_valid = false;
 
-    // Szukanie bitu startowego
-    auto start_byte = std::find(buffer.begin(), buffer.end(), FRAME_START_BYTE);
-    if (start_byte == buffer.end()){
-        result.error_msg = "Brak bitu startowego w buforze";
+    // Szukaj początku ramki
+    auto start_it = std::find(buffer.begin(), buffer.end(), FRAME_START_BYTE);
+    if (start_it == buffer.end()) {
+        if (!buffer.empty()) {
+            // Jeśli w buforze są dane, ale nie ma startu, to są to śmieci. Czyścimy.
+            buffer.clear();
+        }
+        result.error_msg = "EMPTY"; // Brak ramki do przetworzenia
         return result;
     }
 
-    size_t start_index = std::distance(buffer.begin(), start_byte);
+    // Usuń śmieci przed bajtem startowym
+    if (start_it != buffer.begin()) {
+        buffer.erase(buffer.begin(), start_it);
+    }
 
-    // Minimalna ramka: ':' + ADR + CMD + 2xCRC = 5 bajtów
-    if(buffer.size() - start_index < 5) {
-        result.error_msg = "Za mało danych w buforze (min. 5 bajtów)";
+    // Sprawdź, czy mamy wystarczająco danych na minimalną ramkę (nagłówek + CRC)
+    if (buffer.size() < 5) {
+        result.error_msg = "Niekompletna ramka (oczekiwanie na resztę danych)";
         return result;
     }
 
-    // Wpisanie danych do struktury
-    result.adrr = buffer[start_index + 1];          
-    result.command = buffer[start_index + 2];
+    // Odczytaj komendę i oczekiwaną długość danych
+    result.command = buffer[2];
+    int data_length = getExpectedDataLength(result.command);
 
-    size_t data_length = getExpectedDataLength(result.command);
-    size_t expected_frame_length = 3 + data_length + 2; 
-    
-    if (buffer.size() - start_index < expected_frame_length) {
-        result.error_msg = "Niepoprawna długość ramki (spływają dane)";
+    // Obsługa nieznanej komendy
+    if (data_length == -1) {
+        result.error_msg = "Nieznana komenda";
+        // Usuń błędny bajt startowy, aby w następnej iteracji szukać dalej
+        buffer.erase(buffer.begin());
         return result;
     }
 
-    // Kopiowanie bajtów danych z ramki
+    size_t expected_frame_length = 3 + data_length + 2; // Nagłówek + Dane + CRC
+
+    // Sprawdź, czy cała ramka jest już w buforze
+    if (buffer.size() < expected_frame_length) {
+        result.error_msg = "Niekompletna ramka (oczekiwanie na resztę danych)";
+        return result; // Czekamy na więcej danych
+    }
+
+    // Mamy kompletną ramkę, przystępujemy do walidacji
+    result.adrr = buffer[1];
+
+    // Skopiuj bajty danych
     if (data_length > 0) {
-        result.data_bytes.assign(
-            buffer.begin() + start_index + 3,
-            buffer.begin() + start_index + 3 + data_length
-        );
+        result.data_bytes.assign(buffer.begin() + 3, buffer.begin() + 3 + data_length);
     } else {
-        result.data_bytes.clear(); // Zabezpieczenie dla 0 bajtów
+        result.data_bytes.clear();
     }
 
-    // Dynamiczne indeksy sumy kontrolnej
-    size_t crc_index = start_index + 3 + data_length;
-    uint8_t crc_low = buffer[crc_index];
-    uint8_t crc_high = buffer[crc_index + 1];
-    result.check_sum = static_cast<uint16_t>(crc_low) | (static_cast<uint16_t>(crc_high) << 8);
+    // Weryfikuj sumę kontrolną
+    size_t crc_index = 3 + data_length;
+    result.check_sum = static_cast<uint16_t>(buffer[crc_index]) | (static_cast<uint16_t>(buffer[crc_index + 1]) << 8);
 
-    // Dynamiczny zakres dla obliczania sumy kontrolnej
-    std::vector<uint8_t> checksum_buffer(
-        buffer.begin() + start_index, 
-        buffer.begin() + crc_index
-    );  
-    
-    uint16_t calculated_checksum = calculateChecksum(checksum_buffer, checksum_buffer.size());
+    std::vector<uint8_t> part_to_checksum(buffer.begin(), buffer.begin() + crc_index);
+    uint16_t calculated_checksum = calculateChecksum(part_to_checksum);
 
-    // Weryfikacja poprawności ramki
     if (calculated_checksum == result.check_sum) {
         result.is_valid = true;
     } else {
         result.error_msg = "Niepoprawna suma kontrolna";
     }
+
+    // Usuń przetworzoną ramkę (poprawną lub nie) z początku bufora
+    buffer.erase(buffer.begin(), buffer.begin() + expected_frame_length);
 
     return result;
 }
