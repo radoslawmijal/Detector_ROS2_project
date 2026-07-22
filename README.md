@@ -21,6 +21,8 @@ ros2 service call /detector_command detector_interface/srv/SendCommand "{adrr: 2
 Stop:
 ros2 service call /detector_command detector_interface/srv/SendCommand "{adrr: 255, command: 72, data_bytes: []}"
 
+Subscriber command:
+ros2 topic echo /detector_data --qos-reliability best_effort
 
 
 Plik launch:

@@ -25,9 +25,17 @@ add_executable(detector_node
     src/detector_driver.cpp
     src/detector_node.cpp
 )
+add_executable(realtime_checker
+    src/realtime_checker.cpp 
+    src/detector_driver.cpp
+)
 
 # Zależności ament
 ament_target_dependencies(detector_node
+  rclcpp
+  detector_interface
+)
+ament_target_dependencies(realtime_checker
   rclcpp
   detector_interface
 )
@@ -38,6 +46,12 @@ target_include_directories(detector_node PRIVATE
     ${GPIOD_INCLUDE_DIRS}
     ${SERIAL_INCLUDE_DIR}
 )
+target_include_directories(realtime_checker PRIVATE
+    "include"
+    ${GPIOD_INCLUDE_DIRS}
+    ${SERIAL_INCLUDE_DIR}
+)
+
 
 # Łączenie biblioteki 'serial' oraz 'libgpiodcxx' z projektem
 target_link_libraries(detector_node
@@ -45,9 +59,15 @@ target_link_libraries(detector_node
   ${GPIOD_LIBRARIES}
 )
 
+target_link_libraries(realtime_checker
+  ${SERIAL_LIBRARY}
+  ${GPIOD_LIBRARIES}
+)
+
 # Konfiguracja instalacji
 install(TARGETS
     detector_node
+    realtime_checker
     DESTINATION lib/${PROJECT_NAME}
 )
 

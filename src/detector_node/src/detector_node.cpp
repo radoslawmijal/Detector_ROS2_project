@@ -24,7 +24,7 @@ DetectorNode::DetectorNode() : Node("detector_node") {
     } else {
         RCLCPP_INFO(this->get_logger(), "Połączono z detektorem na porcie %s z prędkością %d bps.", port.c_str(), baudrate);
 
-        // Ustawienie profilu QoS dla danych z czujników
+        // Ustawienie profilu QoS dla danych z czujnika
         auto sensor_qos = rclcpp::QoS(rclcpp::KeepLast(10)).best_effort().durability_volatile();
 
         // Tworzenie publishera
@@ -37,7 +37,7 @@ DetectorNode::DetectorNode() : Node("detector_node") {
         RCLCPP_INFO(this->get_logger(), "Serwis 'detector_command' jest gotowy.");
 
 
-        // Tworzenie timera do publikowania danych z rozsądną częstotliwością (np. 50 Hz)
+        // Tworzenie timera do publikowania danych z częstotliwością 50 Hz
         timer_ = this->create_wall_timer(
             std::chrono::milliseconds(20),
             std::bind(&DetectorNode::timerCallback, this)
@@ -96,19 +96,30 @@ void DetectorNode::handle_command(
 
 // Implementacja funkcji timerCallback
 void DetectorNode::timerCallback() {
-    DetectorData data = driver_->readData();
+    auto start_time = std::chrono::steady_clock::now();
 
-    auto message = detector_interface::msg::Frame();
-    message.is_valid = data.is_valid;
+    // Przetwarzaj dane w pętli, aby opróżnić bufor i zniwelować opóźnienia
+    while (true) {
+        DetectorData data = driver_->readData();
 
-    if (message.is_valid) {
-        // Wypełnianie wiadomości danymi
+        if (!data.is_valid) {
+            // Jeśli ramka jest nieprawidłowa, może to oznaczać brak danych w buforze.
+            // Przerywamy pętlę, aby nie obciążać CPU.
+            break;
+        }
+
+        auto message = detector_interface::msg::Frame();
+        message.is_valid = data.is_valid;
         message.adrr = data.adrr;
         message.command = data.command;
         message.data_bytes = data.data_bytes;
-    } else {
-        // Wypełnianie wiadomości informacją o błędzie
-        message.error_msg = data.error_msg;
+        publisher_->publish(message);
     }
-    publisher_->publish(message);
+
+    auto end_time = std::chrono::steady_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end_time - start_time).count();
+
+    if (duration > 20000) { // Jeśli trwało to dłużej niż 20ms
+        RCLCPP_WARN(this->get_logger(), "Pętla timerCallback trwała zbyt długo: %ld us", duration);
+    }
 }
