@@ -1,0 +1,26 @@
+version: '3.8'
+
+services:
+  detector:
+    # Zbuduj obraz z lokalnego Dockerfile
+    build: .
+    # Nazwa kontenera
+    container_name: detector_node
+    # Polecenie do wykonania w kontenerze
+    command: ros2 run detector_node detector_node
+    # Przekaż urządzenia do kontenera
+    devices:
+      - "/dev/ttyUSB0:/dev/ttyUSB0"
+      - "/dev/gpiochip0:/dev/gpiochip0"
+    # Użyj sieci hosta, aby ułatwić komunikację ROS 2 i dostęp do urządzeń
+    network_mode: "host"
+
+  checker:
+    # Użyj tego samego obrazu, co dla serwisu 'detector'
+    image: ${COMPOSE_PROJECT_NAME}-detector:latest
+    container_name: realtime_checker
+    command: ros2 run detector_node realtime_checker
+    # Zależność, aby ten kontener uruchomił się po 'detector'
+    depends_on:
+      - detector
+    network_mode: "host"
