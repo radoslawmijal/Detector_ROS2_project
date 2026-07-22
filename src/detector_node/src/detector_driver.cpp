@@ -101,20 +101,24 @@ DetectorDriver::DetectorDriver(const std::string& port, uint32_t baudrate, bool 
                 frame.push_back(command);
                 // Komenda STOP nie ma danych, więc ignorujemy data_bytes
 
+                // Obliczenie sumy kontrolnej
                 uint16_t checksum = calculateChecksum(frame);
                 frame.push_back(static_cast<uint8_t>(checksum & 0xFF));
                 frame.push_back(static_cast<uint8_t>((checksum >> 8) & 0xFF));
 
+                // Ustawienie pinu na write
                 if (use_direction_pin_) {
                     direction_pin_.set_value(1);
                 }
                 serial_port_.flushInput();
 
+                // Przesył bajtów
                 for (const auto& byte : frame) {
                     serial_port_.write(&byte, 1);
                     std::this_thread::sleep_for(std::chrono::milliseconds(2));
                 }
 
+                // DO WERYFIKACJI
                 if (use_direction_pin_) {
                     const auto bits_in_byte = 10;
                     const auto transmission_time_us = static_cast<long long>(1000000.0 * bits_in_byte / baudrate_);
@@ -122,32 +126,38 @@ DetectorDriver::DetectorDriver(const std::string& port, uint32_t baudrate, bool 
                     direction_pin_.set_value(0);
                 }
 
+                // Opóźnienie wysyłu komendy
                 if (i < 19) {
                     std::this_thread::sleep_for(std::chrono::milliseconds(5));
                 }
             }
             std::cout << "[DetectorDriver] Zakończono wysyłanie komend STOP." << std::endl;
         } else {
+            // Tworzenie ramki danych
             std::vector<uint8_t> frame;
             frame.push_back(FRAME_START_BYTE);
             frame.push_back(adrr);
             frame.push_back(command);
             frame.insert(frame.end(), data_bytes.begin(), data_bytes.end());
 
+            // Obliczanie sumy kontrolnej
             uint16_t checksum = calculateChecksum(frame);
             frame.push_back(static_cast<uint8_t>(checksum & 0xFF));
             frame.push_back(static_cast<uint8_t>((checksum >> 8) & 0xFF));
             
+            // Ustawienie pinu na write
             if (use_direction_pin_) {
                 direction_pin_.set_value(1);
             }
             serial_port_.flushInput();
 
+            // Przesył danych
             for (const auto& byte : frame) {
                 serial_port_.write(&byte, 1);
                 std::this_thread::sleep_for(std::chrono::milliseconds(2));
             }
 
+            // DO WERYFIKACJI
             if (use_direction_pin_) {
                 const auto bits_in_byte = 10;
                 const auto transmission_time_us = static_cast<long long>(1000000.0 * bits_in_byte / baudrate_);
@@ -226,8 +236,7 @@ DetectorData DetectorDriver::parseFrame(std::vector<uint8_t>& buffer) {
     // Szukaj początku ramki
     auto start_it = std::find(buffer.begin(), buffer.end(), FRAME_START_BYTE);
     if (start_it == buffer.end()) {
-        // Jeśli w buforze nie ma bajtu startowego, nie ma czego parsować.
-        // Aby zapobiec niekontrolowanemu rozrostowi bufora, można go wyczyścić, jeśli przekroczy pewien próg.
+        // Czyszczenie bufora z ewentualnych świecie
         if (buffer.size() > 4096) buffer.clear();
         result.error_msg = "Brak danych w buforze";
         return result;
@@ -296,7 +305,7 @@ DetectorData DetectorDriver::parseFrame(std::vector<uint8_t>& buffer) {
         result.error_msg = "Niepoprawna suma kontrolna";
     }
 
-    // Usuń przetworzoną ramkę (poprawną lub nie) z początku bufora
+    // Usuń przetworzoną ramkę z początku bufora
     buffer.erase(buffer.begin(), buffer.begin() + expected_frame_length);
 
     return result;

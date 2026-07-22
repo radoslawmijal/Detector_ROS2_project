@@ -22,11 +22,11 @@
  * @param error_msg - ewentualny komunikat o błędzie.
  */
 struct DetectorData {
-    bool is_valid = false;                      // sprawdzanie poprawnosci wiadomosci
-    uint8_t adrr = 0;                           // 0,1,2,255(wszystkie) - numer kanału (ASCII)
-    uint8_t command = 0;                        // patrz w dokumentacji (ASCII)
+    bool is_valid = false;                       // sprawdzanie poprawnosci wiadomosci
+    uint8_t adrr = 0;                            // 0,1,2,255(wszystkie) - numer kanału (ASCII)
+    uint8_t command = 0;                         // patrz w dokumentacji (ASCII)
     std::vector<uint16_t> data_bytes;            // Wektor bajtów danych; rozmiar zależy od komendy.
-    uint16_t check_sum = 0;                     // suma kontrolna (binary)
+    uint16_t check_sum = 0;                      // suma kontrolna (binary)
     std::string error_msg = "";                  // komunikat o błędzie
 };
 
