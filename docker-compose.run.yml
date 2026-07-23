@@ -2,7 +2,7 @@ version: '3.8'
 
 # Definicja szablonu usługi, aby uniknąć powtórzeń
 x-ros-service: &ros-service
-  image: ros2_ws-ros2_dev_container
+  image: witi_project/ros2_dev:jazzy
   # Dostęp do portów szeregowych i GPIO
   privileged: true
   # Mapowanie workspace, aby mieć dostęp do skompilowanych plików w /install

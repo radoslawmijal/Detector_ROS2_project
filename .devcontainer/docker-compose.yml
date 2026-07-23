@@ -2,9 +2,11 @@ version: '3.8'
 
 services:
   ros2_dev_container:
+    image: witi_project/ros2_dev:jazzy
     build:
-      context: .
+      context: ..
       dockerfile: Dockerfile
+      target: dev
       # Przekazanie argumentów do Dockerfile, aby użytkownik w kontenerze miał te same UID/GID co na hoście
       args:
         - USERNAME=${USERNAME:-ros}

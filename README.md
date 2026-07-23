@@ -1,3 +1,11 @@
+Docker:
+# Aby uruchomić główny węzeł detektora:
+docker-compose -f docker-compose.run.yml up detector_node
+
+# Aby uruchomić węzeł diagnostyczny (w innym terminalu):
+docker-compose -f docker-compose.run.yml up realtime_checker
+
+
 Uruchomienie:
 source opt/ros/jazzy/install/setup.bash
 source install/setup.bash
@@ -24,12 +32,10 @@ ros2 service call /detector_command detector_interface/srv/SendCommand "{adrr: 2
 Subscriber command:
 ros2 topic echo /detector_data --qos-reliability best_effort
 
-
 Plik launch:
 ros2 launch detector_node detector.launch.py
 przy uruchamianiu, upewnić się, że został zrobiony colcon build, aby plik .yaml trafil
 do katalogu install, a nastepnie zrobiono source install/setup.bash
-
 
 Skrypt: 
 python3 mock_detector.py
@@ -40,6 +46,3 @@ socat -d -d pty,raw,echo=0,link=/tmp/ttyV0 pty,raw,echo=0,link=/tmp/ttyV1
 
 pin 18 - dricetion
 konwerter, max3485
-
-dane na topicu pojawiaja sie z opoznieniem w stosunku do zmian w wykrywaniu, okolo 1.5 min
-zbadac przyczyne i poprawic

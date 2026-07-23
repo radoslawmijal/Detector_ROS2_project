@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  detector_node:
+    # WAŻNE: Zmień 'twoja-nazwa-dockerhub' na swoją nazwę użytkownika z Docker Hub
+    image: twoja-nazwa-dockerhub/witi_project_prod:jazzy
+    privileged: true # Konieczne dla dostępu do GPIO i portu szeregowego na RPi
+    command: ["ros2", "launch", "detector_node", "detector.launch.py"]
+
+  realtime_checker:
+    # WAŻNE: Zmień 'twoja-nazwa-dockerhub' na swoją nazwę użytkownika z Docker Hub
+    image: twoja-nazwa-dockerhub/witi_project_prod:jazzy
+    privileged: true
+    command: ["ros2", "run", "detector_node", "realtime_checker"]
