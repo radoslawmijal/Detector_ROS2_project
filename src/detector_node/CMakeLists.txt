@@ -1,33 +1,51 @@
-cmake_minimum_required(VERSION 3.10)
-project(detector_node LANGUAGES C CXX)
+cmake_minimum_required(VERSION 3.8)
+project(detector_node)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
 add_compile_options(-Wall -Wextra -Wpedantic)
-
-# Ścieżka do biblioteki 'serial'
-find_path(SERIAL_INCLUDE_DIR NAMES serial/serial.h)
-find_library(SERIAL_LIBRARY NAMES serial)
 
 # Wymagane pakiety
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
-find_package(rosidl_default_generators REQUIRED)
 find_package(detector_interface REQUIRED)
-find_package(PkgConfig REQUIRED)
 
+# Użycie PkgConfig do znalezienia libgpiodcxx
+find_package(PkgConfig REQUIRED)
 pkg_check_modules(GPIOD REQUIRED libgpiodcxx)
 
-# Pliki wykonywalne
+# --- Zarządzanie biblioteką 'serial' za pomocą FetchContent ---
+include(FetchContent)
+FetchContent_Declare(
+  serial_project # Zmieniamy nazwę, aby uniknąć konfliktu z naszą własną biblioteką
+  GIT_REPOSITORY https://github.com/wjwwood/serial.git
+  GIT_TAG 1.2.1
+)
+
+# Ta metoda jedynie pobiera kod źródłowy, ale nie próbuje go budować za pomocą jego własnego CMakeLists.txt
+FetchContent_GetProperties(serial_project)
+if(NOT serial_project_POPULATED)
+  FetchContent_Populate(serial_project)
+endif()
+
+# Tworzymy własną, bibliotekę ze źródeł pobranych przez FetchContent.
+add_library(serial STATIC
+    ${serial_project_SOURCE_DIR}/src/serial.cc
+    ${serial_project_SOURCE_DIR}/src/impl/unix.cc
+)
+target_include_directories(serial PUBLIC ${serial_project_SOURCE_DIR}/include)
+# --- Koniec zarządzania biblioteką 'serial' ---
+
+# Główny węzeł detektora
 add_executable(detector_node
     src/main.cpp
-    src/detector_driver.cpp
     src/detector_node.cpp
+    src/detector_driver.cpp
 )
+
+# Węzeł diagnostyczny
 add_executable(realtime_checker
     src/realtime_checker.cpp 
-    src/detector_driver.cpp
 )
 
 # Zależności ament
@@ -40,27 +58,16 @@ ament_target_dependencies(realtime_checker
   detector_interface
 )
 
-# Ścieżka do plików nagłówkowych
-target_include_directories(detector_node PRIVATE
-    "include"
+# Dołączenie lokalnych plików nagłówkowych
+target_include_directories(detector_node PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:include>
     ${GPIOD_INCLUDE_DIRS}
-    ${SERIAL_INCLUDE_DIR}
-)
-target_include_directories(realtime_checker PRIVATE
-    "include"
-    ${GPIOD_INCLUDE_DIRS}
-    ${SERIAL_INCLUDE_DIR}
 )
 
-
-# Łączenie biblioteki 'serial' oraz 'libgpiodcxx' z projektem
+# Linkowanie bibliotek
 target_link_libraries(detector_node
-  ${SERIAL_LIBRARY}
-  ${GPIOD_LIBRARIES}
-)
-
-target_link_libraries(realtime_checker
-  ${SERIAL_LIBRARY}
+  serial
   ${GPIOD_LIBRARIES}
 )
 
@@ -68,17 +75,13 @@ target_link_libraries(realtime_checker
 install(TARGETS
     detector_node
     realtime_checker
-    DESTINATION lib/${PROJECT_NAME}
+  DESTINATION lib/${PROJECT_NAME}
 )
 
-install(FILES
-    config/detector_params.yaml
-    DESTINATION share/${PROJECT_NAME}/config
-)
-
-install(FILES
-    launch/detector.launch.py
-    DESTINATION share/${PROJECT_NAME}/launch
-)
+install(DIRECTORY 
+    config 
+    launch 
+    DESTINATION 
+  share/${PROJECT_NAME})
 
 ament_package()
