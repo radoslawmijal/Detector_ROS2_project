@@ -1,0 +1,29 @@
+version: '3.8'
+
+# Definicja szablonu usługi, aby uniknąć powtórzeń
+x-ros-service: &ros-service
+  image: ros2_ws-ros2_dev_container
+  # Dostęp do portów szeregowych i GPIO
+  privileged: true
+  # Mapowanie workspace, aby mieć dostęp do skompilowanych plików w /install
+  volumes:
+    - .:/workspaces/ros2_ws:ro # ro - read-only
+
+services:
+  detector_node:
+    <<: *ros-service # Użyj szablonu
+    command: >
+      bash -c "
+        source /opt/ros/jazzy/setup.bash &&
+        source /workspaces/ros2_ws/install/setup.bash &&
+        ros2 launch detector_node detector.launch.py
+      "
+
+  realtime_checker:
+    <<: *ros-service # Użyj szablonu
+    command: >
+      bash -c "
+        source /opt/ros/jazzy/setup.bash &&
+        source /workspaces/ros2_ws/install/setup.bash &&
+        ros2 run detector_node realtime_checker
+      "
