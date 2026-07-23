@@ -1,5 +1,8 @@
 #include <operator_node/operator_node.hpp>
 #include <operator_node/window.hpp>
+#include <QApplication>
+#include <thread>
+
 
 int main(int argc, char** argv) {
 
@@ -11,6 +14,7 @@ int main(int argc, char** argv) {
 
     // Rejestrowanie typ Frame
     qRegisterMetaType<detector_interface::msg::Frame>("detector_interface::msg::Frame");
+    qRegisterMetaType<QString>("QString");
 
     // Uruchomienie OperatorNode
     auto node = std::make_shared<OperatorNode>();
@@ -22,12 +26,13 @@ int main(int argc, char** argv) {
     // Połącz sygnały
     QObject::connect(node.get(), &OperatorNode::frameReceived,
                      &window, &Window::onFrameReceived);
+    QObject::connect(node.get(), &OperatorNode::commandResponseReceived,
+                     &window, &Window::onCommandResponseReceived);
 
     // Uruchom ROS w osobnym wątku
     std::thread ros_thread([&node]() {
         rclcpp::spin(node);
     });
-    ros_thread.detach();
 
     // Pokaż GUI
     window.show();
@@ -35,6 +40,8 @@ int main(int argc, char** argv) {
 
     // Zakończ ROS
     rclcpp::shutdown();
+    // Poczekaj na zakończenie wątku ROS
+    ros_thread.join();
 
     return result;
 }

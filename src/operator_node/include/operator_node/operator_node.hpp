@@ -1,10 +1,10 @@
 #ifndef OPERATOR_NODE_HPP
 #define OPERATOR_NODE_HPP
 
-#include "detector_interface/msg/frame.hpp"
-#include "detector_interface/srv/move.hpp"
 #include <rclcpp/rclcpp.hpp>
 #include <QObject>
+#include "detector_interface/msg/frame.hpp"
+#include "detector_interface/srv/send_command.hpp"
 
 /**
  * @class OperatorNode
@@ -18,15 +18,20 @@ public:
     OperatorNode();
     ~OperatorNode();
 
+public slots:
+    void sendCommand(const std::string& command);
+
 signals:
     // Sygnał emitowany po odebraniu nowej ramki danych z topicu ROS
     void frameReceived(const detector_interface::msg::Frame& frame);
+    // Sygnał emitowany po otrzymaniu odpowiedzi z serwisu komend
+    void commandResponseReceived(const QString& status);
 
 private:
     void topicCallback(const detector_interface::msg::Frame::SharedPtr msg);
 
-    rclcpp::Subscriber<detector_interface::msg::Frame>::SharedPtr subscriber_;
-    rclcpp::Client<detector_interface::srv::Move>::SharedPtr client_;
+    rclcpp::Subscription<detector_interface::msg::Frame>::SharedPtr subscriber_;
+    rclcpp::Client<detector_interface::srv::SendCommand>::SharedPtr client_;
 };
 
 #endif // OPERATOR_NODE_HPP

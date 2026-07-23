@@ -25,11 +25,7 @@ find_package(Qt5 REQUIRED COMPONENTS Widgets)
 add_executable(operator_node
     src/main.cpp
     src/operator_node.cpp
-)
-
-# Linkuj biblioteki Qt5
-target_link_libraries(operator_node
-    Qt5::Widgets
+    src/window.cpp
 )
 
 target_include_directories(operator_node PRIVATE
@@ -37,10 +33,13 @@ target_include_directories(operator_node PRIVATE
     $<INSTALL_INTERFACE:include>
 )
 
-# Użycie makra ament do obsługi zależności ROS (includy i linkowanie)
-ament_target_dependencies(operator_node 
-    rclcpp 
+# Użycie makra ament do obsługi zależności ROS
+ament_target_dependencies(operator_node
+    rclcpp
     detector_interface)
+
+# Linkowanie bibliotek systemowych (Qt)
+target_link_libraries(operator_node Qt5::Widgets)
 
 # Instalacja pliku wykonywalnego
 install(TARGETS operator_node DESTINATION lib/${PROJECT_NAME})
