@@ -7,6 +7,7 @@
 #include "detector_node/detector_driver.hpp"
 
 /**
+ * @class DetectorNode
  * @brief Klasa dziedzicząca po klasie rclcpp::Node. Odpowiada za obsługę komunikacji oraz przesyłu danych, z wykorzystaniem struktury ROS2.
  */
 class DetectorNode : public rclcpp::Node {

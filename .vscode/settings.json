@@ -1,0 +1,10 @@
+{
+    "python.autoComplete.extraPaths": [
+        "/workspaces/ros2_ws/install/detector_interface/lib/python3.12/site-packages",
+        "/opt/ros/jazzy/lib/python3.12/site-packages"
+    ],
+    "python.analysis.extraPaths": [
+        "/workspaces/ros2_ws/install/detector_interface/lib/python3.12/site-packages",
+        "/opt/ros/jazzy/lib/python3.12/site-packages"
+    ]
+}

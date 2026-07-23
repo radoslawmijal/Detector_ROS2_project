@@ -31,6 +31,7 @@ struct DetectorData {
 };
 
 /**
+ * @class DetectorDriver
  * @brief Klasa odpowiadająca za obsługę komunikacji pomiędzy jednostką obliczeniową, a wykrywaczem, w standardzie RS-485.
  */
 class DetectorDriver {
