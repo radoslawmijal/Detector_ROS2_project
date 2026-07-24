@@ -87,6 +87,7 @@ Window::Window(QWidget* parent) : QMainWindow(parent), operator_node_(nullptr) {
     setStyleSheet("QMainWindow { background-color: #222222; } QWidget { color: white; font-size: 15px; }");
 }
 
+// Ustawienie węzła ROS
 void Window::setRosNode(OperatorNode* operator_node) {
     operator_node_ = operator_node;
 }
@@ -125,6 +126,7 @@ void Window::onFrameReceived(const detector_interface::msg::Frame& frame) {
     }
 }
 
+// Ustawienie statusu napisu
 void Window::onCommandResponseReceived(const QString& status) {
     status_label_->setText(QString("Status: %1").arg(status));
 }

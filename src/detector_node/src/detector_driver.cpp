@@ -10,148 +10,109 @@ DetectorDriver::DetectorDriver(const std::string& port, uint32_t baudrate, bool 
       gpio_chip_name_(gpio_chip),
       direction_pin_line_(direction_pin_line) {}
       
-    DetectorDriver::~DetectorDriver() {
-        disconnect();
+DetectorDriver::~DetectorDriver() {
+    disconnect();
+}
+
+bool DetectorDriver::connect() {
+    // Ustawianie parametrów portu
+    serial_port_.setPort(port_name_);
+    serial_port_.setBaudrate(baudrate_);
+    serial::Timeout timeout = serial::Timeout::simpleTimeout(CONNECTION_TIMEOUT_MS);
+    serial_port_.setTimeout(timeout);
+
+    // Otwieranie portu
+    try {
+        serial_port_.open();
+    } catch (const std::exception& e) {
+        std::cerr << "Błąd otwarcia portu szeregowego: " << e.what() << std::endl;
+        return false;
     }
 
-    bool DetectorDriver::connect() {
-        // Ustawianie parametrów portu
-        serial_port_.setPort(port_name_);
-        serial_port_.setBaudrate(baudrate_);
-        serial::Timeout timeout = serial::Timeout::simpleTimeout(CONNECTION_TIMEOUT_MS);
-        serial_port_.setTimeout(timeout);
-
-        // Otwieranie portu
+    // Konfiguracja pinu direction, jeśli używamy RPi
+    if (use_direction_pin_) {
         try {
-            serial_port_.open();
+            // Otwórz chip GPIO
+            chip_.open(gpio_chip_name_);
+            // Pobierz linię (pin)
+            direction_pin_ = chip_.get_line(direction_pin_line_);
+            // Zarezerwuj linię jako wyjście, podając nazwę konsumenta.
+            // Stan początkowy '0' (niski) oznacza tryb odbioru (RX).
+            direction_pin_.request({"detector_node", gpiod::line_request::DIRECTION_OUTPUT, 0}, 0);
+            std::cout << "Pomyślnie skonfigurowano pin kierunku GPIO." << std::endl;
         } catch (const std::exception& e) {
-            std::cerr << "Błąd otwarcia portu szeregowego: " << e.what() << std::endl;
+            std::cerr << "Błąd konfiguracji pinu kierunku GPIO: " << e.what() << std::endl;
+            // Jeśli GPIO zawiodło, zamknij otwarty wcześniej port szeregowy
+            if (serial_port_.isOpen()) {
+                serial_port_.close();
+            }
             return false;
         }
-
-        // Konfiguracja pinu direction, jeśli używamy RPi
-        if (use_direction_pin_) {
-            try {
-                // Otwórz chip GPIO
-                chip_.open(gpio_chip_name_);
-                // Pobierz linię (pin)
-                direction_pin_ = chip_.get_line(direction_pin_line_);
-                // Zarezerwuj linię jako wyjście, podając nazwę konsumenta.
-                // Stan początkowy '0' (niski) oznacza tryb odbioru (RX).
-                direction_pin_.request({"detector_node", gpiod::line_request::DIRECTION_OUTPUT, 0}, 0);
-                std::cout << "Pomyślnie skonfigurowano pin kierunku GPIO." << std::endl;
-            } catch (const std::exception& e) {
-                std::cerr << "Błąd konfiguracji pinu kierunku GPIO: " << e.what() << std::endl;
-                // Jeśli GPIO zawiodło, zamknij otwarty wcześniej port szeregowy
-                if (serial_port_.isOpen()) {
-                    serial_port_.close();
-                }
-                return false;
-            }
-        }
-
-        return serial_port_.isOpen();
     }
 
-    void DetectorDriver::disconnect() {
-        // Zwalnianie pinu direction
-        if (use_direction_pin_ && direction_pin_.is_requested()) {
-            direction_pin_.release();
-        }
-        // Zamknięcie portu szeregowego
-        if (serial_port_.isOpen()) {
-            serial_port_.close();
-        }
+    return serial_port_.isOpen();
+}
+
+void DetectorDriver::disconnect() {
+    // Zwalnianie pinu direction
+    if (use_direction_pin_ && direction_pin_.is_requested()) {
+        direction_pin_.release();
+    }
+    // Zamknięcie portu szeregowego
+    if (serial_port_.isOpen()) {
+        serial_port_.close();
+    }
+}
+
+DetectorData DetectorDriver::readData() {
+    std::lock_guard<std::recursive_mutex> lock(serial_mutex_);
+
+    if (!serial_port_.isOpen()) {
+        DetectorData data;
+        data.is_valid = false;
+        data.error_msg = "Port szeregowy jest zamknięty!";
+        return data;
     }
 
-    DetectorData DetectorDriver::readData() {
-        std::lock_guard<std::recursive_mutex> lock(serial_mutex_);
-
-        if (!serial_port_.isOpen()) {
-            DetectorData data;
-            data.is_valid = false;
-            data.error_msg = "Port szeregowy jest zamknięty!";
-            return data;
-        }
-
-        // Odczytaj nowe dane i dołącz je do naszego wewnętrznego bufora
-        size_t available = serial_port_.available();
-        if (available > 0) {
-            // Używamy tymczasowego wektora, aby uniknąć wielokrotnych realokacji read_buffer_
-            std::vector<uint8_t> new_data(available);
-            serial_port_.read(new_data, available);
-            read_buffer_.insert(read_buffer_.end(), new_data.begin(), new_data.end());
-        }
-
-        // Spróbuj sparsować ramkę z naszego bufora. 
-        // parseFrame usunie z bufora przetworzone dane (poprawne lub nie).
-        return parseFrame(read_buffer_);
+    // Odczytaj nowe dane i dołącz je do naszego wewnętrznego bufora
+    size_t available = serial_port_.available();
+    if (available > 0) {
+        // Używamy tymczasowego wektora, aby uniknąć wielokrotnych realokacji read_buffer_
+        std::vector<uint8_t> new_data(available);
+        serial_port_.read(new_data, available);
+        read_buffer_.insert(read_buffer_.end(), new_data.begin(), new_data.end());
     }
 
-    // Wysyła komendę do urządzenia
-    void DetectorDriver::sendCommand(uint8_t adrr, uint8_t command, const std::vector<uint8_t>& data_bytes) {
-        std::lock_guard<std::recursive_mutex> lock(serial_mutex_);
+    // Spróbuj sparsować ramkę z naszego bufora. 
+    // parseFrame usunie z bufora przetworzone dane (poprawne lub nie).
+    return parseFrame(read_buffer_);
+}
 
-        if (command == 0x48) { // Specjalna obsługa komendy STOP
-            std::cout << "[DetectorDriver] Otrzymano komendę STOP. Wysyłanie 20 razy." << std::endl;
-            for (int i = 0; i < 20; ++i) {
-                std::vector<uint8_t> frame;
-                frame.push_back(FRAME_START_BYTE);
-                frame.push_back(adrr);
-                frame.push_back(command);
-                // Komenda STOP nie ma danych, więc ignorujemy data_bytes
+// Wysyła komendę do urządzenia
+void DetectorDriver::sendCommand(uint8_t adrr, uint8_t command, const std::vector<uint8_t>& data_bytes) {
+    std::lock_guard<std::recursive_mutex> lock(serial_mutex_);
 
-                // Obliczenie sumy kontrolnej
-                uint16_t checksum = calculateChecksum(frame);
-                frame.push_back(static_cast<uint8_t>(checksum & 0xFF));
-                frame.push_back(static_cast<uint8_t>((checksum >> 8) & 0xFF));
-
-                // Ustawienie pinu na write
-                if (use_direction_pin_) {
-                    direction_pin_.set_value(1);
-                }
-                serial_port_.flushInput();
-
-                // Przesył bajtów
-                for (const auto& byte : frame) {
-                    serial_port_.write(&byte, 1);
-                    std::this_thread::sleep_for(std::chrono::milliseconds(2));
-                }
-
-                // DO WERYFIKACJI
-                if (use_direction_pin_) {
-                    const auto bits_in_byte = 10;
-                    const auto transmission_time_us = static_cast<long long>(1000000.0 * bits_in_byte / baudrate_);
-                    std::this_thread::sleep_for(std::chrono::microseconds(transmission_time_us + 200));
-                    direction_pin_.set_value(0);
-                }
-
-                // Opóźnienie wysyłu komendy
-                if (i < 19) {
-                    std::this_thread::sleep_for(std::chrono::milliseconds(5));
-                }
-            }
-            std::cout << "[DetectorDriver] Zakończono wysyłanie komend STOP." << std::endl;
-        } else {
-            // Tworzenie ramki danych
+    if (command == 0x48) { // Specjalna obsługa komendy STOP
+        std::cout << "[DetectorDriver] Otrzymano komendę STOP. Wysyłanie 20 razy." << std::endl;
+        for (int i = 0; i < 20; ++i) {
             std::vector<uint8_t> frame;
             frame.push_back(FRAME_START_BYTE);
             frame.push_back(adrr);
             frame.push_back(command);
-            frame.insert(frame.end(), data_bytes.begin(), data_bytes.end());
+            // Komenda STOP nie ma danych, więc ignorujemy data_bytes
 
-            // Obliczanie sumy kontrolnej
+            // Obliczenie sumy kontrolnej
             uint16_t checksum = calculateChecksum(frame);
             frame.push_back(static_cast<uint8_t>(checksum & 0xFF));
             frame.push_back(static_cast<uint8_t>((checksum >> 8) & 0xFF));
-            
+
             // Ustawienie pinu na write
             if (use_direction_pin_) {
                 direction_pin_.set_value(1);
             }
             serial_port_.flushInput();
 
-            // Przesył danych
+            // Przesył bajtów
             for (const auto& byte : frame) {
                 serial_port_.write(&byte, 1);
                 std::this_thread::sleep_for(std::chrono::milliseconds(2));
@@ -164,69 +125,108 @@ DetectorDriver::DetectorDriver(const std::string& port, uint32_t baudrate, bool 
                 std::this_thread::sleep_for(std::chrono::microseconds(transmission_time_us + 200));
                 direction_pin_.set_value(0);
             }
-        }
-    }
 
-    DetectorData DetectorDriver::sendCommandAndWaitForResponse(uint8_t adrr, uint8_t command, const std::vector<uint8_t>& data_bytes, int timeout_ms) {
-        std::lock_guard<std::recursive_mutex> lock(serial_mutex_);
-
-        // Wysłanie komendy
-        sendCommand(adrr, command, data_bytes);
-
-        // Czekanie na odpowiedź
-        auto start_time = std::chrono::steady_clock::now();
-        DetectorData response;
-
-        while (std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start_time).count() < timeout_ms) {
-            response = readData();
-            if (response.is_valid && response.command == command) {
-                return response;
+            // Opóźnienie wysyłu komendy
+            if (i < 19) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(5));
             }
-            // Krótka pauza, aby nie obciążać procesora
-            std::this_thread::sleep_for(std::chrono::milliseconds(10));
         }
+        std::cout << "[DetectorDriver] Zakończono wysyłanie komend STOP." << std::endl;
+    } else {
+        // Tworzenie ramki danych
+        std::vector<uint8_t> frame;
+        frame.push_back(FRAME_START_BYTE);
+        frame.push_back(adrr);
+        frame.push_back(command);
+        frame.insert(frame.end(), data_bytes.begin(), data_bytes.end());
+
+        // Obliczanie sumy kontrolnej
+        uint16_t checksum = calculateChecksum(frame);
+        frame.push_back(static_cast<uint8_t>(checksum & 0xFF));
+        frame.push_back(static_cast<uint8_t>((checksum >> 8) & 0xFF));
         
-        // Brak odpowiedzi
-        response.is_valid = false;
-        response.error_msg = "Timeout. Nie otrzymano odpowiedzi.";
-        return response;
-    }
-
-    uint16_t DetectorDriver::calculateChecksum(const std::vector<uint8_t>& frame_part) {
-
-        uint32_t crc = 0;
-
-        // Pętla po wszystkich bajtach w buforze
-        for (size_t i = 0; i < frame_part.size(); i++) {
-            const auto& byte = frame_part[i];
-            crc = (unsigned char)(crc >> 8) | (crc << 8);
-            crc ^= byte;
-            crc ^= (unsigned char)(crc & 0xFF) >> 4;
-            crc ^= (crc << 8) << 4;
-            crc ^= ((crc & 0xFF) << 4) << 1;
+        // Ustawienie pinu na write
+        if (use_direction_pin_) {
+            direction_pin_.set_value(1);
         }
-        return static_cast<uint16_t>(crc);
-    }
+        serial_port_.flushInput();
 
-    int DetectorDriver::getExpectedDataLength(uint8_t command) {
-    switch (command) {
-        case 0x53: // Start 
-        case 0x48: // Stop 
-        case 0x5A: // Zapamiętanie 
-        case 0x43: // Zerowanie wyjścia 
-            return 0;
-        case 0x47: // Wzmocnienia 
-            return 1;
-        case 0x57: // Pomiar 
-        case 0x50: // Parametry Grupa 1 (ustaw) 
-        case 0x55: // Parametry Grupa 1 (odczyt) 
-        case 0x70: // Parametry Grupa 2 (ustaw) 
-        case 0x75: // Parametry Grupa 2 (odczyt) 
-        case 0x4B: // Parametry domyślne 
-            return 8;
-        default:
-            return -1; // Zwracamy błąd dla nieznanej komendy
+        // Przesył danych
+        for (const auto& byte : frame) {
+            serial_port_.write(&byte, 1);
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+
+        // DO WERYFIKACJI
+        if (use_direction_pin_) {
+            const auto bits_in_byte = 10;
+            const auto transmission_time_us = static_cast<long long>(1000000.0 * bits_in_byte / baudrate_);
+            std::this_thread::sleep_for(std::chrono::microseconds(transmission_time_us + 200));
+            direction_pin_.set_value(0);
+        }
     }
+}
+
+DetectorData DetectorDriver::sendCommandAndWaitForResponse(uint8_t adrr, uint8_t command, const std::vector<uint8_t>& data_bytes, int timeout_ms) {
+    std::lock_guard<std::recursive_mutex> lock(serial_mutex_);
+
+    // Wysłanie komendy
+    sendCommand(adrr, command, data_bytes);
+
+    // Czekanie na odpowiedź
+    auto start_time = std::chrono::steady_clock::now();
+    DetectorData response;
+
+    while (std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start_time).count() < timeout_ms) {
+        response = readData();
+        if (response.is_valid && response.command == command) {
+            return response;
+        }
+        // Krótka pauza, aby nie obciążać procesora
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    
+    // Brak odpowiedzi
+    response.is_valid = false;
+    response.error_msg = "Timeout. Nie otrzymano odpowiedzi.";
+    return response;
+}
+
+uint16_t DetectorDriver::calculateChecksum(const std::vector<uint8_t>& frame_part) {
+
+    uint32_t crc = 0;
+
+    // Pętla po wszystkich bajtach w buforze
+    for (size_t i = 0; i < frame_part.size(); i++) {
+        const auto& byte = frame_part[i];
+        crc = (unsigned char)(crc >> 8) | (crc << 8);
+        crc ^= byte;
+        crc ^= (unsigned char)(crc & 0xFF) >> 4;
+        crc ^= (crc << 8) << 4;
+        crc ^= ((crc & 0xFF) << 4) << 1;
+    }
+    return static_cast<uint16_t>(crc);
+}
+
+int DetectorDriver::getExpectedDataLength(uint8_t command) {
+switch (command) {
+    case 0x53: // Start 
+    case 0x48: // Stop 
+    case 0x5A: // Zapamiętanie 
+    case 0x43: // Zerowanie wyjścia 
+        return 0;
+    case 0x47: // Wzmocnienia 
+        return 1;
+    case 0x57: // Pomiar 
+    case 0x50: // Parametry Grupa 1 (ustaw) 
+    case 0x55: // Parametry Grupa 1 (odczyt) 
+    case 0x70: // Parametry Grupa 2 (ustaw) 
+    case 0x75: // Parametry Grupa 2 (odczyt) 
+    case 0x4B: // Parametry domyślne 
+        return 8;
+    default:
+        return -1; // Zwracamy błąd dla nieznanej komendy
+}
 }
 
 DetectorData DetectorDriver::parseFrame(std::vector<uint8_t>& buffer) {
