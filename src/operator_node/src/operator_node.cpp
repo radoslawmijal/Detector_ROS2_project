@@ -8,7 +8,7 @@ OperatorNode::OperatorNode() : QObject(), Node("operator_node") {
         sensor_qos,
         std::bind(&OperatorNode::topicCallback, this, std::placeholders::_1));
 
-    client_ = this->create_client<detector_interface::srv::SendCommand>("send_command");
+    client_ = this->create_client<detector_interface::srv::SendCommand>("detector_command");
 }
 
 OperatorNode::~OperatorNode() {}
@@ -19,7 +19,7 @@ void OperatorNode::topicCallback(const detector_interface::msg::Frame::SharedPtr
 
 void OperatorNode::sendCommand(const std::string& command) {
     if (!client_->wait_for_service(std::chrono::seconds(1))) {
-        RCLCPP_ERROR(this->get_logger(), "Serwis 'send_command' jest niedostępny.");
+        RCLCPP_ERROR(this->get_logger(), "Serwis 'detector_command' jest niedostępny.");
         return;
     }
 
