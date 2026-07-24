@@ -45,11 +45,7 @@ void OperatorNode::sendCommand(const std::string& command) {
     auto response_received_callback = [this](ServiceResponseFuture future) {
         try {
             auto response = future.get();
-            if (response->success) {
-                emit commandResponseReceived(QString("Sukces: %1").arg(response->message.c_str()));
-            } else {
-                emit commandResponseReceived(QString("Błąd: %1").arg(response->message.c_str()));
-            }
+            emit commandResponseReceived(QString("Komenda odebrana"));
         } catch (const std::exception &e) {
             RCLCPP_ERROR(this->get_logger(), "Wyjątek podczas odbierania odpowiedzi z serwisu: %s", e.what());
         }
