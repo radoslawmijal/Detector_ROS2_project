@@ -18,13 +18,31 @@ class Window : public QMainWindow {
     Q_OBJECT
 
 public:
+    /**
+     * @brief Konstruktor klasy.
+     */
     Window(QWidget* parent = nullptr);
+    /**
+     * @brief Destruktor klasy.
+     */
     virtual ~Window() = default;
 
+    /**
+     * @brief Funkcja pobierająca węzeł ROS.
+     */
     void setRosNode(OperatorNode* operator_node);
 
 public slots:
+    /**
+     * @brief Funkcja odbierająca sygnał o otrzymaniu ramki.
+     * Wylicza ona, który panel oraz kanał należy zmodyfikować. Na podstawie wartości z topicu,
+     * zmienia kolor panelu, czerwony - wysoka wartość, zielony - niska.
+     */
     void onFrameReceived(const detector_interface::msg::Frame& frame);
+    /**
+     * @brief Funkcja odbierająca sygnał o otrzymaniu odpowiedzi od serwisu.
+     * Ustawia on napis statusu o obecnym stanie panelu, względem komend.
+     */
     void onCommandResponseReceived(const QString& status);
 
 private:

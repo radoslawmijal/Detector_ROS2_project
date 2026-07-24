@@ -15,19 +15,40 @@ class OperatorNode : public QObject, public rclcpp::Node {
     Q_OBJECT
 
 public:
+    /**
+     * @brief Konstruktor klasy.
+     */
     OperatorNode();
+    /**
+     * @brief Destruktor klasy.
+     */
     ~OperatorNode();
 
 public slots:
+    /**
+     * @brief Slot wysyłający komende na serwis.
+     * Mechanizm z biblioteki Qt, umożliwiający łączenie zdarzeń z ich natychmiastową wizualizacją.
+     * Funkcja tworząca ramkę oraz następnie wysyłająca na serwis ROS zapytanie i czekająca na odpowiedź, nie blokując wątku.
+     */ 
     void sendCommand(const std::string& command);
 
 signals:
-    // Sygnał emitowany po odebraniu nowej ramki danych z topicu ROS
+    /**
+     *  @brief Sygnał emitowany po otrzymaniu ramki.
+     * Sygnał emitowany po odebraniu nowej ramki danych z topicu /detector_data.
+    */ 
     void frameReceived(const detector_interface::msg::Frame& frame);
-    // Sygnał emitowany po otrzymaniu odpowiedzi z serwisu komend
+    /**
+     * @brief Sygnał emitowany przy otrzymaniu odpowiedzi od serwisu.
+     * Sygnał emitowany po odpowiedzi od serwisu /detector_command. Ustawia on napis statusu o obecnym stanie panelu, względem komend.
+     */
     void commandResponseReceived(const QString& status);
 
 private:
+    /**
+     * @brief Funkcja wywołująca się dla danych z topicu.
+     * Funkcja wykonuje się, po odebraniu nowych danych z topicu /detector_data. 
+     */
     void topicCallback(const detector_interface::msg::Frame::SharedPtr msg);
 
     rclcpp::Subscription<detector_interface::msg::Frame>::SharedPtr subscriber_;
