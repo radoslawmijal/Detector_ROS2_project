@@ -1,7 +1,14 @@
 #include <operator_node/window.hpp>
 #include <QtWidgets>
+#include <QFileDialog>
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonArray>
 
-Window::Window(QWidget* parent) : QMainWindow(parent), operator_node_(nullptr), panel_selection_group_(nullptr) {
+Window::Window(QWidget* parent)
+    : QMainWindow(parent), operator_node_(nullptr), panel_selection_group_(nullptr),
+      panel_selection_group_params_(nullptr), sensitivity_slider_(nullptr), sensitivity_label_(nullptr) {
     // Ustawienia okna - standardowe, z możliwością zmiany rozmiaru
     setWindowTitle("Operator Panel");
     resize(800, 900);
@@ -116,6 +123,43 @@ Window::Window(QWidget* parent) : QMainWindow(parent), operator_node_(nullptr), 
     auto* paramsLayout = new QVBoxLayout(paramsTab);
     tabWidget->addTab(paramsTab, "Parametry");
 
+    // Skopiowany panel wyboru adresu
+    auto* panelSelectionBoxParams = new QGroupBox("Wybór panelu docelowego");
+    auto* radioLayoutParams = new QHBoxLayout(panelSelectionBoxParams);
+    auto* radioPanel1Params = new QRadioButton("Panel 1");
+    auto* radioPanel2Params = new QRadioButton("Panel 2");
+    auto* radioPanel3Params = new QRadioButton("Panel 3");
+    auto* radioAllParams = new QRadioButton("Wszystkie");
+
+    panel_selection_group_params_ = new QButtonGroup(this);
+    panel_selection_group_params_->addButton(radioPanel1Params, 48);
+    panel_selection_group_params_->addButton(radioPanel2Params, 49);
+    panel_selection_group_params_->addButton(radioPanel3Params, 50);
+    panel_selection_group_params_->addButton(radioAllParams, 255);
+    radioAllParams->setChecked(true);
+
+    radioLayoutParams->addWidget(radioPanel1Params);
+    radioLayoutParams->addWidget(radioPanel2Params);
+    radioLayoutParams->addWidget(radioPanel3Params);
+    radioLayoutParams->addStretch();
+    radioLayoutParams->addWidget(radioAllParams);
+    paramsLayout->addWidget(panelSelectionBoxParams);
+
+    // Synchronizacja grup przycisków radio
+    connect(panel_selection_group_, QOverload<int, bool>::of(&QButtonGroup::idToggled), this, [this](int id, bool checked) {
+        if (checked) {
+            QSignalBlocker blocker(panel_selection_group_params_);
+            if (panel_selection_group_params_->button(id))
+                panel_selection_group_params_->button(id)->setChecked(true);
+        }
+    });
+    connect(panel_selection_group_params_, QOverload<int, bool>::of(&QButtonGroup::idToggled), this, [this](int id, bool checked) {
+        if (checked) {
+            QSignalBlocker blocker(panel_selection_group_);
+            if (panel_selection_group_->button(id))
+                panel_selection_group_->button(id)->setChecked(true);
+        }
+    });
     // Helper do tworzenia grupy parametrów
     auto createParamsGroup = [&](const QString& title, const QStringList& param_names, std::vector<QSpinBox*>& spinboxes_vec) {
         auto* groupBox = new QGroupBox(title);
@@ -139,6 +183,19 @@ Window::Window(QWidget* parent) : QMainWindow(parent), operator_node_(nullptr), 
     QStringList group2_names = {"Opóźnienie pomiaru", "Odstęp", "Korekta", "Zwłoka"};
     paramsLayout->addWidget(createParamsGroup("Parametry Grupa 2", group2_names, params_group2_spinboxes_));
 
+    // Sekcja Czułości
+    auto* sensitivityGroup = new QGroupBox("Czułość");
+    auto* sensitivityLayout = new QHBoxLayout(sensitivityGroup);
+    sensitivity_slider_ = new QSlider(Qt::Horizontal);
+    sensitivity_slider_->setRange(0, 255);
+    sensitivity_slider_->setValue(128);
+    sensitivity_label_ = new QLabel("128");
+    sensitivity_label_->setMinimumWidth(30);
+    connect(sensitivity_slider_, &QSlider::valueChanged, sensitivity_label_, QOverload<int>::of(&QLabel::setNum));
+    sensitivityLayout->addWidget(sensitivity_slider_);
+    sensitivityLayout->addWidget(sensitivity_label_);
+    paramsLayout->addWidget(sensitivityGroup);
+
     paramsLayout->addStretch();
 
     // Przyciski do zarządzania parametrami
@@ -147,11 +204,15 @@ Window::Window(QWidget* parent) : QMainWindow(parent), operator_node_(nullptr), 
     auto* readButton = new QPushButton("Odczytaj");
     auto* writeButton = new QPushButton("Ustaw");
     auto* defaultsButton = new QPushButton("Ustaw domyślne");
+    auto* saveButton = new QPushButton("Zapisz do pliku");
+    auto* loadButton = new QPushButton("Wczytaj z pliku");
     paramsCommandLayout->addStretch();
     paramsCommandLayout->addWidget(readButton);
     paramsCommandLayout->addWidget(writeButton);
     paramsCommandLayout->addWidget(defaultsButton);
     paramsCommandLayout->addStretch();
+    paramsCommandLayout->addWidget(loadButton);
+    paramsCommandLayout->addWidget(saveButton);
     paramsLayout->addWidget(paramsCommandWidget);
 
     // Połączenie przycisków parametrów
@@ -179,6 +240,10 @@ Window::Window(QWidget* parent) : QMainWindow(parent), operator_node_(nullptr), 
 
         for(QSpinBox* spinbox : params_group2_spinboxes_) { uint16_t val = spinbox->value(); data2.push_back(val & 0xFF); data2.push_back((val >> 8) & 0xFF); }
         operator_node_->sendCommand(0x70, address, data2); // Ustaw grupę 2
+
+        // Ustaw czułość
+        std::vector<uint8_t> data_sens = {static_cast<uint8_t>(sensitivity_slider_->value())};
+        operator_node_->sendCommand(0x47, address, data_sens);
     });
 
     connect(defaultsButton, &QPushButton::clicked, [this]() {
@@ -187,6 +252,59 @@ Window::Window(QWidget* parent) : QMainWindow(parent), operator_node_(nullptr), 
         if (checked_id == -1) { status_label_->setText("Status: Wybierz panel docelowy."); return; }
         uint8_t address = static_cast<uint8_t>(checked_id);
         operator_node_->sendCommand(0x4B, address);
+    });
+
+    connect(saveButton, &QPushButton::clicked, [this]() {
+        QString fileName = QFileDialog::getSaveFileName(this, "Zapisz parametry", "", "Pliki JSON (*.json);;Wszystkie pliki (*)");
+        if (fileName.isEmpty()) return;
+
+        QJsonObject params;
+        QJsonArray group1, group2;
+        for (QSpinBox* spinbox : params_group1_spinboxes_) { group1.append(spinbox->value()); }
+        for (QSpinBox* spinbox : params_group2_spinboxes_) { group2.append(spinbox->value()); }
+        params["grupa1"] = group1;
+        params["grupa2"] = group2;
+        params["czulosc"] = sensitivity_slider_->value();
+
+        QJsonDocument saveDoc(params);
+        QFile saveFile(fileName);
+        if (!saveFile.open(QIODevice::WriteOnly)) {
+            status_label_->setText("Status: Nie można zapisać pliku.");
+            return;
+        }
+        saveFile.write(saveDoc.toJson());
+        saveFile.close();
+        status_label_->setText("Status: Parametry zapisano do pliku.");
+    });
+
+    connect(loadButton, &QPushButton::clicked, [this]() {
+        QString fileName = QFileDialog::getOpenFileName(this, "Wczytaj parametry", "", "Pliki JSON (*.json);;Wszystkie pliki (*)");
+        if (fileName.isEmpty()) return;
+
+        QFile loadFile(fileName);
+        if (!loadFile.open(QIODevice::ReadOnly)) {
+            status_label_->setText("Status: Nie można otworzyć pliku.");
+            return;
+        }
+
+        QByteArray saveData = loadFile.readAll();
+        QJsonDocument loadDoc(QJsonDocument::fromJson(saveData));
+        QJsonObject params = loadDoc.object();
+
+        if (params.contains("grupa1") && params["grupa1"].isArray()) {
+            QJsonArray group1 = params["grupa1"].toArray();
+            for (int i = 0; i < group1.size() && i < static_cast<int>(params_group1_spinboxes_.size()); ++i) {
+                params_group1_spinboxes_[i]->setValue(group1[i].toInt());
+            }
+        }
+        if (params.contains("grupa2") && params["grupa2"].isArray()) {
+            QJsonArray group2 = params["grupa2"].toArray();
+            for (int i = 0; i < group2.size() && i < static_cast<int>(params_group2_spinboxes_.size()); ++i) {
+                params_group2_spinboxes_[i]->setValue(group2[i].toInt());
+            }
+        }
+        if (params.contains("czulosc") && params["czulosc"].isDouble()) { sensitivity_slider_->setValue(params["czulosc"].toInt()); }
+        status_label_->setText("Status: Parametry wczytano z pliku.");
     });
     
     // --- Etykieta statusu ---
@@ -247,7 +365,7 @@ void Window::onCommandResponseReceived(const detector_interface::msg::Frame& res
             }
             status_msg = QString("Odczytano parametry grupy 2 dla panelu %1.").arg(response_frame.adrr);
         }
-    } else if (cmd == 0x50 || cmd == 0x70) {
+    } else if (cmd == 0x50 || cmd == 0x70 || cmd == 0x47) {
         status_msg = QString("Ustawiono parametry dla panelu %1.").arg(response_frame.adrr);
     } else if (cmd == 0x4B) {
         status_msg = QString("Ustawiono domyślne parametry dla panelu %1.").arg(response_frame.adrr);

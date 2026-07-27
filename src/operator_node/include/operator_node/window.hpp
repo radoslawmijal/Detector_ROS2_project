@@ -10,6 +10,7 @@ class QFrame;
 class QLabel;
 class QButtonGroup;
 class QSpinBox;
+class QSlider;
 
 /**
  * @class Window
@@ -53,8 +54,11 @@ private:
     std::vector<QFrame*> panels_;
     QLabel* status_label_;
     QButtonGroup* panel_selection_group_;
+    QButtonGroup* panel_selection_group_params_;
     std::vector<QSpinBox*> params_group1_spinboxes_;
     std::vector<QSpinBox*> params_group2_spinboxes_;
+    QSlider* sensitivity_slider_;
+    QLabel* sensitivity_label_;
 };
 
 #endif // WINDOW_HPP

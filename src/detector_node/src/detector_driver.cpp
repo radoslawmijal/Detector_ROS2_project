@@ -278,16 +278,21 @@ DetectorData DetectorDriver::parseFrame(std::vector<uint8_t>& buffer) {
 
     // Skopiuj bajty danych
     if (data_length > 0) {
-        if (data_length % 2 != 0){
-            result.error_msg = "Nieparzysta liczba bajtów danych dla wartości 16-bitowych";
+        // Specjalna obsługa dla komend z nieparzystą liczbą bajtów danych
+        if (data_length == 1) {
+            result.data_bytes.clear();
+            result.data_bytes.push_back(buffer[3]); // Wartość jednobajtowa
+        } else if (data_length % 2 == 0) {
+            result.data_bytes.clear();
+            result.data_bytes.reserve(data_length / 2);
+            for (int i = 0; i < data_length; i += 2) {
+                uint16_t value = static_cast<uint16_t>(buffer[3 + i]) | (static_cast<uint16_t>(buffer[3 + i + 1]) << 8);
+                result.data_bytes.push_back(value);
+            }
+        } else {
+            result.error_msg = "Nieobsługiwana nieparzysta liczba bajtów danych";
             buffer.erase(buffer.begin(), buffer.begin() + expected_frame_length);
             return result;
-        }
-        result.data_bytes.clear();
-        result.data_bytes.reserve(data_length / 2);
-        for (int i = 0; i < data_length; i += 2) {
-            uint16_t value = static_cast<uint16_t>(buffer[3 + i]) | (static_cast<uint16_t>(buffer[3 + i + 1]) << 8);
-            result.data_bytes.push_back(value);
         }
     } else {
         result.data_bytes.clear();
