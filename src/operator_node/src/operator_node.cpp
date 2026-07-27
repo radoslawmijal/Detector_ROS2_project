@@ -49,7 +49,7 @@ void OperatorNode::sendCommand(const uint16_t command, const uint8_t adrr, const
     } else if (command == 0x70) {
         RCLCPP_INFO(this->get_logger(), "Wysyłanie komendy ustawienia parametrów grupy 2...");
     } else {
-        RCLCPP_WARN(this->get_logger(), "Nieznana komenda: %s", command.c_str());
+        RCLCPP_WARN(this->get_logger(), "Nieznana komenda.");
         return;
     }
 

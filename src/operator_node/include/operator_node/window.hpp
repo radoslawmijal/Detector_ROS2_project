@@ -8,6 +8,7 @@
 
 class QFrame;
 class QLabel;
+class QButtonGroup;
 
 /**
  * @class Window
@@ -49,6 +50,7 @@ private:
     OperatorNode* operator_node_;
     std::vector<QFrame*> panels_;
     QLabel* status_label_;
+    QButtonGroup* panel_selection_group_;
 };
 
 #endif // WINDOW_HPP

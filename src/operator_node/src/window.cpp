@@ -1,7 +1,7 @@
 #include <operator_node/window.hpp>
 #include <QtWidgets>
 
-Window::Window(QWidget* parent) : QMainWindow(parent), operator_node_(nullptr) {
+Window::Window(QWidget* parent) : QMainWindow(parent), operator_node_(nullptr), panel_selection_group_(nullptr) {
     // Ustawienia okna - standardowe, z możliwością zmiany rozmiaru
     setWindowTitle("Operator Panel");
     resize(800, 900);
@@ -22,7 +22,7 @@ Window::Window(QWidget* parent) : QMainWindow(parent), operator_node_(nullptr) {
     // Stwórz 3 grupy, każda zawierająca 4 panele
     for (int group_idx = 0; group_idx < 3; ++group_idx) {
         // Użyj QGroupBox, aby wizualnie oddzielić grupy
-        auto* groupBox = new QGroupBox(QString("Panel %1").arg(group_idx));
+        auto* groupBox = new QGroupBox(QString("Panel %1").arg(group_idx + 1));
         groupBox->setStyleSheet("QGroupBox { border: 1px solid gray; border-radius: 5px; margin-top: 1ex; } "
                                 "QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top center; padding: 0 3px; }");
         auto* groupLayout = new QHBoxLayout(groupBox);
@@ -43,6 +43,30 @@ Window::Window(QWidget* parent) : QMainWindow(parent), operator_node_(nullptr) {
     // Dodaj siatkę do głównego layoutu, z rozciąganiem (stretch factor = 1)
     mainLayout->addWidget(groupsContainer, 1);
 
+    // --- Panel wyboru adresu ---
+    auto* panelSelectionBox = new QGroupBox("Wybór panelu docelowego");
+    auto* radioLayout = new QHBoxLayout(panelSelectionBox);
+
+    auto* radioPanel1 = new QRadioButton("Panel 1");
+    auto* radioPanel2 = new QRadioButton("Panel 2");
+    auto* radioPanel3 = new QRadioButton("Panel 3");
+    auto* radioAll = new QRadioButton("Wszystkie");
+
+    panel_selection_group_ = new QButtonGroup(this);
+    // Mapowanie: Panel 1 -> adr 48, Panel 2 -> adr 49, Panel 3 -> adr 50, Wszystkie -> 255
+    panel_selection_group_->addButton(radioPanel1, 48);
+    panel_selection_group_->addButton(radioPanel2, 49);
+    panel_selection_group_->addButton(radioPanel3, 50);
+    panel_selection_group_->addButton(radioAll, 255);
+    radioAll->setChecked(true); // Domyślnie zaznaczone "Wszystkie"
+
+    radioLayout->addWidget(radioPanel1);
+    radioLayout->addWidget(radioPanel2);
+    radioLayout->addWidget(radioPanel3);
+    radioLayout->addStretch();
+    radioLayout->addWidget(radioAll);
+    mainLayout->addWidget(panelSelectionBox);
+
     // --- Panel z przyciskami komend ---
     auto *commandWidget = new QWidget();
     auto *commandLayout = new QHBoxLayout(commandWidget);
@@ -56,26 +80,23 @@ Window::Window(QWidget* parent) : QMainWindow(parent), operator_node_(nullptr) {
     startButton->setStyleSheet(startButtonStyle);
     stopButton->setStyleSheet("QPushButton { background-color: #dc3545; border: none; padding: 10px 20px; border-radius: 5px; font-weight: bold; } QPushButton:hover { background-color: #c82333; }");
 
-
-
-
-
     // Połącz przyciski z odpowiednimi funkcjami
     connect(startButton, &QPushButton::clicked, [this]() {
         if (operator_node_) {
-            operator_node_->sendCommand("start");
+            // Pobierz zaznaczony adres. Domyślnie 255, jeśli nic nie jest zaznaczone.
+            int checked_id = panel_selection_group_->checkedId();
+            uint8_t address = (checked_id != -1) ? static_cast<uint8_t>(checked_id) : 255;
+            operator_node_->sendCommand(0x53, address);
         }
     });
     connect(stopButton, &QPushButton::clicked, [this]() {
         if (operator_node_) {
-            operator_node_->sendCommand("stop");
+            // Pobierz zaznaczony adres. Domyślnie 255, jeśli nic nie jest zaznaczone.
+            int checked_id = panel_selection_group_->checkedId();
+            uint8_t address = (checked_id != -1) ? static_cast<uint8_t>(checked_id) : 255;
+            operator_node_->sendCommand(0x48, address);
         }
     });
-
-
-
-
-    
 
     // Dodaj przyciski do layoutu
     commandLayout->addStretch();
