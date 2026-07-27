@@ -14,7 +14,6 @@ int main(int argc, char** argv) {
 
     // Rejestrowanie typ Frame
     qRegisterMetaType<detector_interface::msg::Frame>("detector_interface::msg::Frame");
-    qRegisterMetaType<QString>("QString");
 
     // Uruchomienie OperatorNode
     auto node = std::make_shared<OperatorNode>();
@@ -25,9 +24,9 @@ int main(int argc, char** argv) {
 
     // Połącz sygnały
     QObject::connect(node.get(), &OperatorNode::frameReceived,
-                     &window, &Window::onFrameReceived);
+                     &window, &Window::onFrameReceived, Qt::QueuedConnection);
     QObject::connect(node.get(), &OperatorNode::commandResponseReceived,
-                     &window, &Window::onCommandResponseReceived);
+                     &window, &Window::onCommandResponseReceived, Qt::QueuedConnection);
 
     // Uruchom ROS w osobnym wątku
     std::thread ros_thread([&node]() {

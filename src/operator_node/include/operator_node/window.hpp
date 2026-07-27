@@ -9,6 +9,7 @@
 class QFrame;
 class QLabel;
 class QButtonGroup;
+class QSpinBox;
 
 /**
  * @class Window
@@ -41,16 +42,19 @@ public slots:
      */
     void onFrameReceived(const detector_interface::msg::Frame& frame);
     /**
-     * @brief Funkcja odbierająca sygnał o otrzymaniu odpowiedzi od serwisu.
-     * Ustawia on napis statusu o obecnym stanie panelu, względem komend.
+     * @brief Funkcja odbierająca odpowiedź z serwisu komend.
+     * Aktualizuje interfejs użytkownika na podstawie odpowiedzi, np. wypełnia pola parametrów
+     * po ich odczytaniu lub aktualizuje etykietę statusu.
      */
-    void onCommandResponseReceived(const QString& status);
+    void onCommandResponseReceived(const detector_interface::msg::Frame& response_frame);
 
 private:
     OperatorNode* operator_node_;
     std::vector<QFrame*> panels_;
     QLabel* status_label_;
     QButtonGroup* panel_selection_group_;
+    std::vector<QSpinBox*> params_group1_spinboxes_;
+    std::vector<QSpinBox*> params_group2_spinboxes_;
 };
 
 #endif // WINDOW_HPP

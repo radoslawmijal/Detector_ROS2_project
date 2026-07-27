@@ -56,11 +56,16 @@ void OperatorNode::sendCommand(const uint16_t command, const uint8_t adrr, const
     // Asynchroniczne wysłanie żądania
     using ServiceResponseFuture = rclcpp::Client<detector_interface::srv::SendCommand>::SharedFuture;
     auto response_received_callback = [this](ServiceResponseFuture future) {
+        detector_interface::msg::Frame response_frame;
         try {
             auto response = future.get();
-            emit commandResponseReceived(QString("Komenda odebrana"));
+            response_frame = response->frame;
+            emit commandResponseReceived(response_frame);
         } catch (const std::exception &e) {
             RCLCPP_ERROR(this->get_logger(), "Wyjątek podczas odbierania odpowiedzi z serwisu: %s", e.what());
+            response_frame.is_valid = false;
+            response_frame.error_msg = e.what();
+            emit commandResponseReceived(response_frame);
         }
     };
     client_->async_send_request(request, response_received_callback);

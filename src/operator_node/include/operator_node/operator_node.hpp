@@ -39,10 +39,10 @@ signals:
     */ 
     void frameReceived(const detector_interface::msg::Frame& frame);
     /**
-     * @brief Sygnał emitowany przy otrzymaniu odpowiedzi od serwisu.
-     * Sygnał emitowany po odpowiedzi od serwisu /detector_command. Ustawia on napis statusu o obecnym stanie panelu, względem komend.
+     * @brief Sygnał emitowany po otrzymaniu odpowiedzi od serwisu /detector_command.
+     * Przekazuje całą ramkę odpowiedzi z serwisu.
      */
-    void commandResponseReceived(const QString& status);
+    void commandResponseReceived(const detector_interface::msg::Frame& response_frame);
 
 private:
     /**
