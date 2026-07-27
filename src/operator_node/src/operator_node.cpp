@@ -17,28 +17,41 @@ void OperatorNode::topicCallback(const detector_interface::msg::Frame::SharedPtr
     emit frameReceived(*msg);
 }
 
-void OperatorNode::sendCommand(const std::string& command) {
+void OperatorNode::sendCommand(const uint16_t command, const uint8_t adrr, const std::vector<uint8_t>& data_bytes) {
     if (!client_->wait_for_service(std::chrono::seconds(1))) {
         RCLCPP_ERROR(this->get_logger(), "Serwis 'detector_command' jest niedostępny.");
         return;
     }
 
     auto request = std::make_shared<detector_interface::srv::SendCommand::Request>();
-    request->adrr = 255; // Adres rozgłoszeniowy do wszystkich paneli
+    request->command = command; // Komenda do wykonania
+    request->adrr = adrr;       // Adres rozgłoszeniowy do wszystkich paneli
+    request->data_bytes = data_bytes; // Dane
 
-    if (command == "start") {
-        request->command = 'S'; // 'S' for Start, 83 w ASCII
+    if (command == 0x53) {
         RCLCPP_INFO(this->get_logger(), "Wysyłanie komendy START...");
-    } else if (command == "stop") {
-        request->command = 'H'; // 'H' for Halt, 72 w ASCII
+    } else if (command == 0x48) {
         RCLCPP_INFO(this->get_logger(), "Wysyłanie komendy STOP...");
+    } else if (command == 0x55) {
+        RCLCPP_INFO(this->get_logger(), "Wysyłanie komendy odczytu parametrów grupy 1...");
+    } else if (command == 0x75) {
+        RCLCPP_INFO(this->get_logger(), "Wysyłanie komendy odczytu parametrów grupy 2...");
+    } else if (command == 0x43) {
+        RCLCPP_INFO(this->get_logger(), "Wysyłanie komendy zerowania wyjścia...");
+    } else if (command == 0x5A) {
+        RCLCPP_INFO(this->get_logger(), "Wysyłanie komendy zapamiętania parametrów...");
+    } else if (command == 0x4B) {
+        RCLCPP_INFO(this->get_logger(), "Wysyłanie komendy domyślnych parametrów...");
+    } else if (command == 0x47) {
+        RCLCPP_INFO(this->get_logger(), "Wysyłanie komendy wzmocnienia...");
+    } else if (command == 0x50) {
+        RCLCPP_INFO(this->get_logger(), "Wysłanie komendy ustawienia parametrów grupy 1...");
+    } else if (command == 0x70) {
+        RCLCPP_INFO(this->get_logger(), "Wysyłanie komendy ustawienia parametrów grupy 2...");
     } else {
         RCLCPP_WARN(this->get_logger(), "Nieznana komenda: %s", command.c_str());
         return;
     }
-
-    // Te komendy nie wymagają dodatkowych danych
-    request->data_bytes = {};
 
     // Asynchroniczne wysłanie żądania
     using ServiceResponseFuture = rclcpp::Client<detector_interface::srv::SendCommand>::SharedFuture;

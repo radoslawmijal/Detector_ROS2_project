@@ -30,7 +30,7 @@ public slots:
      * Mechanizm z biblioteki Qt, umożliwiający łączenie zdarzeń z ich natychmiastową wizualizacją.
      * Funkcja tworząca ramkę oraz następnie wysyłająca na serwis ROS zapytanie i czekająca na odpowiedź, nie blokując wątku.
      */ 
-    void sendCommand(const std::string& command);
+    void sendCommand(const uint16_t command, const uint8_t adrrToSend = 255, const std::vector<uint8_t>& data_bytes = {});
 
 signals:
     /**

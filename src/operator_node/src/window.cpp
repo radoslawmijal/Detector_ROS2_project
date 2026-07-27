@@ -56,6 +56,10 @@ Window::Window(QWidget* parent) : QMainWindow(parent), operator_node_(nullptr) {
     startButton->setStyleSheet(startButtonStyle);
     stopButton->setStyleSheet("QPushButton { background-color: #dc3545; border: none; padding: 10px 20px; border-radius: 5px; font-weight: bold; } QPushButton:hover { background-color: #c82333; }");
 
+
+
+
+
     // Połącz przyciski z odpowiednimi funkcjami
     connect(startButton, &QPushButton::clicked, [this]() {
         if (operator_node_) {
@@ -67,6 +71,11 @@ Window::Window(QWidget* parent) : QMainWindow(parent), operator_node_(nullptr) {
             operator_node_->sendCommand("stop");
         }
     });
+
+
+
+
+    
 
     // Dodaj przyciski do layoutu
     commandLayout->addStretch();
