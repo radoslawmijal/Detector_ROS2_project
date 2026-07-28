@@ -49,7 +49,6 @@ bool DetectorDriver::connect() {
             return false;
         }
     }
-
     return serial_port_.isOpen();
 }
 
@@ -67,6 +66,7 @@ void DetectorDriver::disconnect() {
 DetectorData DetectorDriver::readData() {
     std::lock_guard<std::recursive_mutex> lock(serial_mutex_);
 
+    // Sprawdzenie czy port jest otwarty
     if (!serial_port_.isOpen()) {
         DetectorData data;
         data.is_valid = false;
@@ -196,7 +196,7 @@ uint16_t DetectorDriver::calculateChecksum(const std::vector<uint8_t>& frame_par
 
     uint32_t crc = 0;
 
-    // Pętla po wszystkich bajtach w buforze
+    // Pętla po wszystkich bajtach w buforze i zastosowanie algorytmu
     for (size_t i = 0; i < frame_part.size(); i++) {
         const auto& byte = frame_part[i];
         crc = (unsigned char)(crc >> 8) | (crc << 8);
@@ -304,6 +304,7 @@ DetectorData DetectorDriver::parseFrame(std::vector<uint8_t>& buffer) {
     std::vector<uint8_t> part_to_checksum(buffer.begin(), buffer.begin() + crc_index);
     uint16_t calculated_checksum = calculateChecksum(part_to_checksum);
 
+    // Sprawdzenie sumy kontrolnej
     if (calculated_checksum == result.check_sum) {
         result.is_valid = true;
     } else {

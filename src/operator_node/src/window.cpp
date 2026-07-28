@@ -493,6 +493,7 @@ void Window::onFrameReceived(const detector_interface::msg::Frame& frame) {
 }
 
 void Window::onCommandResponseReceived(const detector_interface::msg::Frame& response_frame) {
+    // Sprawdzenie poprawności odpowiedzi
     if (!response_frame.is_valid) {
         status_label_->setText(QString("Status: Błąd komendy! %1").arg(response_frame.error_msg.c_str()));
         return;
@@ -526,7 +527,7 @@ void Window::onCommandResponseReceived(const detector_interface::msg::Frame& res
     } else {
         status_msg = QString("Otrzymano odpowiedź dla nieznanej komendy 0x%1.").arg(QString::number(cmd, 16));
     }
-
+    // Aktualizacja etykiety statusu
     if (!status_msg.isEmpty()) {
         status_label_->setText("Status: " + status_msg);
     }
@@ -534,12 +535,15 @@ void Window::onCommandResponseReceived(const detector_interface::msg::Frame& res
 
 void Window::onChannelToggleButtonClicked()
 {
+    // Przycisk do załączania kanałów
     QPushButton* button = qobject_cast<QPushButton*>(sender());
     if (!button) return;
 
+    // Sprawdzenie indeksu
     int series_idx = button->property("series_index").toInt();
     if (series_idx < 0 || series_idx >= static_cast<int>(series_.size())) return;
 
+    // Sprawdzenie, czy jest widoczny
     bool is_visible = series_[series_idx]->isVisible();
     series_[series_idx]->setVisible(!is_visible);
 
@@ -571,9 +575,11 @@ void Window::onChannelToggleButtonClicked()
 
 void Window::onPanelToggleButtonClicked()
 {
+    // Przycisk do załączania paneli
     QPushButton* button = qobject_cast<QPushButton*>(sender());
     if (!button) return;
 
+    // Sprawdzenie indeksu
     int panel_idx = button->property("panel_index").toInt();
     if (panel_idx < 0 || panel_idx >= static_cast<int>(panel_toggle_buttons_.size())) return;
 
@@ -672,6 +678,7 @@ void Window::onRecordButtonClicked()
             out << "\n";
         }
 
+        // Zamknięcie pliku
         file.close();
         recorded_data_.clear();
         status_label_->setText(QString("Status: Dane zapisano pomyślnie do pliku %1.").arg(QFileInfo(fileName).fileName()));

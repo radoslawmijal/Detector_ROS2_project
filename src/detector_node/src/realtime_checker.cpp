@@ -12,9 +12,10 @@ class RealtimeCheckerNode : public rclcpp::Node
 public:
     RealtimeCheckerNode() : Node("realtime_checker")
     {
-        // WAŻNE: Używamy dokładnie tego samego profilu QoS co publisher.
+        // Polityka QoS
         auto sensor_qos = rclcpp::QoS(rclcpp::KeepLast(10)).best_effort().durability_volatile();
 
+        // Subscriber topicu /detector_frame
         subscription_ = this->create_subscription<detector_interface::msg::Frame>(
             "detector_data",
             sensor_qos, // Zastosowanie kompatybilnego QoS
