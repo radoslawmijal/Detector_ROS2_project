@@ -14,7 +14,8 @@
 Window::Window(QWidget* parent)
     : QMainWindow(parent), operator_node_(nullptr), panel_selection_group_(nullptr),
       panel_selection_group_params_(nullptr), sensitivity_slider_(nullptr), sensitivity_label_(nullptr),
-      chart_view_(nullptr), time_counter_(0.0)
+      chart_view_(nullptr), time_counter_(0.0), start_recording_button_(nullptr),
+      stop_recording_button_(nullptr), is_recording_(false)
 {
     // Ustawienia okna - standardowe, z możliwością zmiany rozmiaru
     setWindowTitle("Operator Panel");
@@ -361,6 +362,22 @@ Window::Window(QWidget* parent)
     chart_view_->setRenderHint(QPainter::Antialiasing);
     chartsLayout->addWidget(chart_view_);
 
+    // --- Panel zapisu do pliku ---
+    auto* recordControlWidget = new QWidget();
+    auto* recordControlLayout = new QHBoxLayout(recordControlWidget);
+    start_recording_button_ = new QPushButton("Rozpocznij zapis");
+    stop_recording_button_ = new QPushButton("Zakończ i zapisz do pliku");
+    stop_recording_button_->setEnabled(false); // Domyślnie wyłączony
+
+    recordControlLayout->addStretch();
+    recordControlLayout->addWidget(start_recording_button_);
+    recordControlLayout->addWidget(stop_recording_button_);
+    recordControlLayout->addStretch();
+    chartsLayout->addWidget(recordControlWidget);
+
+    connect(start_recording_button_, &QPushButton::clicked, this, &Window::onStartRecordingClicked);
+    connect(stop_recording_button_, &QPushButton::clicked, this, &Window::onStopRecordingClicked);
+
     // --- Etykieta statusu ---
     status_label_ = new QLabel("Status: Oczekiwanie na komendę...");
     status_label_->setAlignment(Qt::AlignCenter);
@@ -410,6 +427,10 @@ void Window::onFrameReceived(const detector_interface::msg::Frame& frame) {
         int series_idx = base_panel_index + i;
         double value = static_cast<double>(frame.data_bytes[i]);
         series_[series_idx]->append(time_counter_, value);
+
+        if (is_recording_) {
+            recorded_data_[series_idx].append(QPointF(time_counter_, value));
+        }
 
         if (series_[series_idx]->count() > max_points) {
             series_[series_idx]->remove(0);
@@ -463,4 +484,80 @@ void Window::onCommandResponseReceived(const detector_interface::msg::Frame& res
     if (!status_msg.isEmpty()) {
         status_label_->setText("Status: " + status_msg);
     }
+}
+
+void Window::onStartRecordingClicked()
+{
+    is_recording_ = true;
+    recorded_data_.clear();
+    start_recording_button_->setEnabled(false);
+    stop_recording_button_->setEnabled(true);
+    status_label_->setText("Status: Rozpoczęto nagrywanie danych z wykresu.");
+}
+
+void Window::onStopRecordingClicked()
+{
+    is_recording_ = false;
+    start_recording_button_->setEnabled(true);
+    stop_recording_button_->setEnabled(false);
+    status_label_->setText("Status: Zakończono nagrywanie. Wybierz plik do zapisu.");
+
+    QString fileName = QFileDialog::getSaveFileName(this, "Zapisz przebieg do pliku", "", "Pliki CSV (*.csv);;Wszystkie pliki (*)");
+    if (fileName.isEmpty()) {
+        status_label_->setText("Status: Zapis anulowany.");
+        return;
+    }
+
+    QFile file(fileName);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        status_label_->setText("Status: Błąd! Nie można otworzyć pliku do zapisu.");
+        return;
+    }
+
+    QTextStream out(&file);
+
+    // Nagłówek pliku CSV
+    out << "Czas (s)";
+    for (int i = 0; i < 12; ++i) {
+        int panel_num = (i / 4) + 1;
+        int channel_num = (i % 4) + 1;
+        out << "," << QString("P%1 K%2").arg(panel_num).arg(channel_num);
+    }
+    out << "\n";
+
+    // Zebranie wszystkich unikalnych znaczników czasu
+    QSet<double> all_timestamps;
+    for (const auto& points : recorded_data_) {
+        for (const QPointF& point : points) {
+            all_timestamps.insert(point.x());
+        }
+    }
+
+    // Posortowanie znaczników czasu
+    QList<double> sorted_timestamps = all_timestamps.values();
+    std::sort(sorted_timestamps.begin(), sorted_timestamps.end());
+
+    // Utworzenie mapy do szybkiego wyszukiwania wartości (SeriesIndex -> Timestamp -> Value)
+    QMap<int, QMap<double, double>> lookup_map;
+    for (auto it = recorded_data_.constBegin(); it != recorded_data_.constEnd(); ++it) {
+        for (const QPointF& point : it.value()) {
+            lookup_map[it.key()][point.x()] = point.y();
+        }
+    }
+
+    // Zapis danych wiersz po wierszu
+    for (double timestamp : sorted_timestamps) {
+        out << QString::number(timestamp, 'f', 3);
+        for (int i = 0; i < 12; ++i) {
+            out << ",";
+            if (lookup_map.contains(i) && lookup_map[i].contains(timestamp)) {
+                out << QString::number(lookup_map[i][timestamp]);
+            }
+        }
+        out << "\n";
+    }
+
+    file.close();
+    recorded_data_.clear();
+    status_label_->setText(QString("Status: Dane zapisano pomyślnie do pliku %1.").arg(QFileInfo(fileName).fileName()));
 }

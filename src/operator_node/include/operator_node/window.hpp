@@ -5,6 +5,9 @@
 #include "operator_node/operator_node.hpp"
 #include <QMainWindow>
 #include <vector>
+#include <QMap>
+#include <QVector>
+#include <QPointF>
 
 class QFrame;
 class QLabel;
@@ -13,6 +16,7 @@ class QSpinBox;
 class QSlider;
 class QChartView;
 class QLineSeries;
+class QPushButton;
 
 
 /**
@@ -52,6 +56,10 @@ public slots:
      */
     void onCommandResponseReceived(const detector_interface::msg::Frame& response_frame);
 
+private slots:
+    void onStartRecordingClicked();
+    void onStopRecordingClicked();
+
 private:
     OperatorNode* operator_node_;
     std::vector<QFrame*> panels_;
@@ -65,6 +73,10 @@ private:
     QChartView* chart_view_;
     std::vector<QLineSeries*> series_;
     double time_counter_;
+    QPushButton* start_recording_button_;
+    QPushButton* stop_recording_button_;
+    bool is_recording_;
+    QMap<int, QVector<QPointF>> recorded_data_;
 };
 
 #endif // WINDOW_HPP
