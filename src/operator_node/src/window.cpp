@@ -5,10 +5,17 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
+#include <QtCharts/QChart>
+#include <QtCharts/QChartView>
+#include <QtCharts/QLineSeries>
+#include <QtCharts/QValueAxis>
+#include <QtCharts/QLegend>
 
 Window::Window(QWidget* parent)
     : QMainWindow(parent), operator_node_(nullptr), panel_selection_group_(nullptr),
-      panel_selection_group_params_(nullptr), sensitivity_slider_(nullptr), sensitivity_label_(nullptr) {
+      panel_selection_group_params_(nullptr), sensitivity_slider_(nullptr), sensitivity_label_(nullptr),
+      chart_view_(nullptr), time_counter_(0.0)
+{
     // Ustawienia okna - standardowe, z możliwością zmiany rozmiaru
     setWindowTitle("Operator Panel");
     resize(800, 900);
@@ -307,6 +314,53 @@ Window::Window(QWidget* parent)
         status_label_->setText("Status: Parametry wczytano z pliku.");
     });
     
+    // =================== Zakładka 3: Wykres ===================
+    auto* chartsTab = new QWidget();
+    auto* chartsLayout = new QVBoxLayout(chartsTab);
+    tabWidget->addTab(chartsTab, "Wykres");
+
+    // Utworzenie wykresu
+    auto* chart = new QChart();
+    chart->setTitle("Pomiary w czasie rzeczywistym");
+    chart->setTheme(QChart::ChartThemeDark);
+    chart->legend()->setVisible(true);
+    chart->legend()->setAlignment(Qt::AlignBottom);
+
+    // Oś X (czas)
+    auto* axisX = new QValueAxis();
+    axisX->setTitleText("Czas (s)");
+    axisX->setLabelFormat("%.1f");
+    axisX->setRange(0, 10);
+    chart->addAxis(axisX, Qt::AlignBottom);
+
+    // Oś Y (wartość)
+    auto* axisY = new QValueAxis();
+    axisY->setTitleText("Wartość");
+    axisY->setRange(0, 2500);
+    chart->addAxis(axisY, Qt::AlignLeft);
+
+    // Utworzenie serii danych (12 kanałów)
+    series_.resize(12);
+    QList<QColor> colors = { Qt::red, Qt::green, Qt::blue, Qt::cyan, Qt::magenta, Qt::yellow, Qt::darkRed, Qt::darkGreen, Qt::darkBlue, Qt::darkCyan, Qt::darkMagenta, Qt::darkYellow };
+
+    for (int i = 0; i < 12; ++i) {
+        series_[i] = new QLineSeries();
+        int panel_num = (i / 4) + 1;
+        int channel_num = (i % 4) + 1;
+        series_[i]->setName(QString("P%1 K%2").arg(panel_num).arg(channel_num));
+        QPen pen(colors[i]);
+        pen.setWidth(2);
+        series_[i]->setPen(pen);
+        chart->addSeries(series_[i]);
+        series_[i]->attachAxis(axisX);
+        series_[i]->attachAxis(axisY);
+    }
+
+    // Utworzenie widoku wykresu
+    chart_view_ = new QChartView(chart);
+    chart_view_->setRenderHint(QPainter::Antialiasing);
+    chartsLayout->addWidget(chart_view_);
+
     // --- Etykieta statusu ---
     status_label_ = new QLabel("Status: Oczekiwanie na komendę...");
     status_label_->setAlignment(Qt::AlignCenter);
@@ -316,6 +370,13 @@ Window::Window(QWidget* parent)
     setStyleSheet("QMainWindow { background-color: #222222; } QWidget { color: white; font-size: 15px; }");
 }
 
+Window::~Window()
+{
+    // Dzięki mechanizmowi rodzic-dziecko w Qt oraz przekazaniu własności
+    // serii danych do obiektu QChart, nie jest wymagane ręczne zwalnianie pamięci.
+    // Wszystkie obiekty zostaną usunięte automatycznie po zamknięciu okna.
+}
+
 // Ustawienie węzła ROS
 void Window::setRosNode(OperatorNode* operator_node) {
     operator_node_ = operator_node;
@@ -323,21 +384,43 @@ void Window::setRosNode(OperatorNode* operator_node) {
 
 void Window::onFrameReceived(const detector_interface::msg::Frame& frame) {
     // Ten slot obsługuje teraz tylko dane pomiarowe z topicu
-    if (frame.command == 0x57) { // Komenda pomiarowa
-        if (frame.adrr < 48 || frame.adrr > 50) return;
-        if (frame.data_bytes.size() < 4) return;
+    if (frame.command != 0x57) return; // Komenda pomiarowa
+    if (frame.adrr < 48 || frame.adrr > 50) return;
+    if (frame.data_bytes.size() < 4) return;
 
-        int group_index = frame.adrr - 48;
-        int base_panel_index = group_index * 4;
+    int group_index = frame.adrr - 48;
+    int base_panel_index = group_index * 4;
 
-        for (int i = 0; i < 4; ++i) {
-            int panel_index = base_panel_index + i;
-            if (panel_index >= static_cast<int>(panels_.size()) || panels_[panel_index] == nullptr) continue;
+    // Aktualizacja kolorów paneli
+    for (int i = 0; i < 4; ++i) {
+        int panel_idx = base_panel_index + i;
+        if (panel_idx >= static_cast<int>(panels_.size()) || panels_[panel_idx] == nullptr) continue;
 
-            double value = std::min(static_cast<double>(frame.data_bytes[i]), 2000.0);
-            int hue = 120 - static_cast<int>((value / 2000.0) * 120.0);
-            QColor color = QColor::fromHsv(hue, 255, 220);
-            panels_[panel_index]->setStyleSheet(QString("background-color: %1; border-radius: 5px;").arg(color.name()));
+        double value = std::min(static_cast<double>(frame.data_bytes[i]), 2000.0);
+        int hue = 120 - static_cast<int>((value / 2000.0) * 120.0);
+        QColor color = QColor::fromHsv(hue, 255, 220);
+        panels_[panel_idx]->setStyleSheet(QString("background-color: %1; border-radius: 5px;").arg(color.name()));
+    }
+
+    // Aktualizacja wykresu
+    time_counter_ += 0.02; // Zakładając timer 50Hz (20ms)
+    const int max_points = 500; // ~10 sekund danych przy 50Hz
+
+    for (int i = 0; i < 4; ++i) {
+        int series_idx = base_panel_index + i;
+        double value = static_cast<double>(frame.data_bytes[i]);
+        series_[series_idx]->append(time_counter_, value);
+
+        if (series_[series_idx]->count() > max_points) {
+            series_[series_idx]->remove(0);
+        }
+    }
+
+    // Aktualizacja zakresu osi X, aby wykres się przesuwał
+    if (chart_view_) {
+        auto* axisX = static_cast<QValueAxis*>(chart_view_->chart()->axes(Qt::Horizontal).first());
+        if (time_counter_ > 10.0) {
+            axisX->setRange(time_counter_ - 10.0, time_counter_);
         }
     }
 }

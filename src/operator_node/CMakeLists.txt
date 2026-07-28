@@ -18,7 +18,7 @@ set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
 # Znajdź paczkę Qt6 - wystarczy znaleźć najwyższy wymagany komponent
-find_package(Qt6 REQUIRED COMPONENTS Widgets)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Charts)
 # --- End Qt Configuration ---
 
 # Węzeł operatora
@@ -45,7 +45,7 @@ ament_target_dependencies(operator_node
 
 # Linkowanie bibliotek Qt6
 target_link_libraries(operator_node
-    Qt6::Widgets
+    Qt6::Widgets Qt6::Charts
 )
 
 # Instalacja pliku wykonywalnego

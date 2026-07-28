@@ -17,6 +17,8 @@
   <exec_depend>libqt6core6</exec_depend>
   <exec_depend>libqt6gui6</exec_depend>
   <exec_depend>libqt6widgets6</exec_depend>
+  <build_depend>qt6-charts-dev</build_depend>
+  <exec_depend>libqt6charts6</exec_depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>

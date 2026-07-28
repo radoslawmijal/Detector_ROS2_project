@@ -11,6 +11,9 @@ class QLabel;
 class QButtonGroup;
 class QSpinBox;
 class QSlider;
+class QChartView;
+class QLineSeries;
+
 
 /**
  * @class Window
@@ -28,7 +31,7 @@ public:
     /**
      * @brief Destruktor klasy.
      */
-    virtual ~Window() = default;
+    virtual ~Window();
 
     /**
      * @brief Funkcja pobierająca węzeł ROS.
@@ -59,6 +62,9 @@ private:
     std::vector<QSpinBox*> params_group2_spinboxes_;
     QSlider* sensitivity_slider_;
     QLabel* sensitivity_label_;
+    QChartView* chart_view_;
+    std::vector<QLineSeries*> series_;
+    double time_counter_;
 };
 
 #endif // WINDOW_HPP
