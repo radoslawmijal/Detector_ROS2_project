@@ -56,9 +56,8 @@ public slots:
      */
     void onCommandResponseReceived(const detector_interface::msg::Frame& response_frame);
 
-private slots:
-    void onStartRecordingClicked();
-    void onStopRecordingClicked();
+private slots: // Nowy slot do obsługi przycisku nagrywania
+    void onRecordButtonClicked();
 
 private:
     OperatorNode* operator_node_;
@@ -73,8 +72,7 @@ private:
     QChartView* chart_view_;
     std::vector<QLineSeries*> series_;
     double time_counter_;
-    QPushButton* start_recording_button_;
-    QPushButton* stop_recording_button_;
+    QPushButton* record_button_; // Jeden przycisk do nagrywania
     bool is_recording_;
     QMap<int, QVector<QPointF>> recorded_data_;
     QPushButton* clear_button_;
