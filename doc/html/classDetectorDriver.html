@@ -119,13 +119,13 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a8483391217e217ef24f79abf52ddbcf8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Funkcja sprawdzająca, czy port jest otwarty.  <br /></td></tr>
 <tr class="separator:a8483391217e217ef24f79abf52ddbcf8"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:af5149c576943b166206d72055b8bac3b" id="r_af5149c576943b166206d72055b8bac3b"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classDetectorDriver.html#af5149c576943b166206d72055b8bac3b">sendCommand</a> (uint8_t adrr, uint8_t command, const std::vector&lt; uint8_t &gt; &amp;data_bytes)</td></tr>
-<tr class="memdesc:af5149c576943b166206d72055b8bac3b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Funkcja wysyłająca komendę do wykrywacza.  <br /></td></tr>
+<tr class="memdesc:af5149c576943b166206d72055b8bac3b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Funkcja wysyłająca komendę do wykrywacza. Buduje i wysyła ramkę danych przez port szeregowy bez oczekiwania na odpowiedź.  <br /></td></tr>
 <tr class="separator:af5149c576943b166206d72055b8bac3b"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:af289ac47cb6129a641906c0b0c22a5ea" id="r_af289ac47cb6129a641906c0b0c22a5ea"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structDetectorData.html">DetectorData</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classDetectorDriver.html#af289ac47cb6129a641906c0b0c22a5ea">sendCommandAndWaitForResponse</a> (uint8_t adrr, uint8_t command, const std::vector&lt; uint8_t &gt; &amp;data_bytes, int timeout_ms)</td></tr>
-<tr class="memdesc:af289ac47cb6129a641906c0b0c22a5ea"><td class="mdescLeft">&#160;</td><td class="mdescRight">Funkcja do wysłania komendy do wykrywacza oraz oczekiwanie na odpowiedź zwrotną.  <br /></td></tr>
+<tr class="memdesc:af289ac47cb6129a641906c0b0c22a5ea"><td class="mdescLeft">&#160;</td><td class="mdescRight">Funkcja do wysłania komendy do wykrywacza oraz oczekiwanie na odpowiedź zwrotną. Wysyła komendę i blokuje wykonanie do momentu otrzymania pełnej ramki odpowiedzi lub upłynięcia czasu oczekiwania.  <br /></td></tr>
 <tr class="separator:af289ac47cb6129a641906c0b0c22a5ea"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:acb47aab37711a495d0988d84c8ade3cc" id="r_acb47aab37711a495d0988d84c8ade3cc"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structDetectorData.html">DetectorData</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classDetectorDriver.html#acb47aab37711a495d0988d84c8ade3cc">readData</a> ()</td></tr>
-<tr class="memdesc:acb47aab37711a495d0988d84c8ade3cc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Funkcja czytająca ramkę danych z wykrywacza.  <br /></td></tr>
+<tr class="memdesc:acb47aab37711a495d0988d84c8ade3cc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Funkcja czytająca ramkę danych z wykrywacza. Próbuje odczytać i sparsować jedną ramkę danych z bufora portu szeregowego.  <br /></td></tr>
 <tr class="separator:acb47aab37711a495d0988d84c8ade3cc"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
@@ -178,11 +178,11 @@ Public Member Functions</h2></td></tr>
 <p>Konstruktor sterownika. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">port</td><td>- nazwa portu szeregowego </td></tr>
-    <tr><td class="paramname">baudrate</td><td>- szybkość transmisji </td></tr>
-    <tr><td class="paramname">use_direction_pin</td><td>- czy używać pinu direction </td></tr>
-    <tr><td class="paramname">gpio_chip</td><td>- nazwa chipu GPIO </td></tr>
-    <tr><td class="paramname">direction_pin_line</td><td>- numer linii pinu direction </td></tr>
+    <tr><td class="paramname">port</td><td>Nazwa portu szeregowego (np. "/dev/ttyUSB0"). </td></tr>
+    <tr><td class="paramname">baudrate</td><td>Szybkość transmisji (np. 115200). </td></tr>
+    <tr><td class="paramname">use_direction_pin</td><td>Czy używać pinu GPIO do sterowania kierunkiem transmisji RS-485. </td></tr>
+    <tr><td class="paramname">gpio_chip</td><td>Nazwa chipu GPIO (np. "gpiochip0"). </td></tr>
+    <tr><td class="paramname">direction_pin_line</td><td>Numer linii pinu GPIO sterującego kierunkiem. </td></tr>
   </table>
   </dd>
 </dl>
@@ -225,7 +225,7 @@ Public Member Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Funkcja otwierająca port szeregowy. </p>
-<dl class="section return"><dt>Returns</dt><dd>Sukces otwarcia portu. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>true, jeśli połączenie zostało pomyślnie nawiązane, w przeciwnym razie false. </dd></dl>
 
 </div>
 </div>
@@ -272,7 +272,7 @@ Public Member Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Funkcja sprawdzająca, czy port jest otwarty. </p>
-<dl class="section return"><dt>Returns</dt><dd>Status otwarcia portu. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>true, jeśli port jest otwarty i gotowy do komunikacji. </dd></dl>
 
 </div>
 </div>
@@ -291,8 +291,8 @@ Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Funkcja czytająca ramkę danych z wykrywacza. </p>
-<dl class="section return"><dt>Returns</dt><dd>Odpowiedź od wykrywacza, w formacie <a class="el" href="structDetectorData.html" title="Struktura danych z detektora.">DetectorData</a>. </dd></dl>
+<p>Funkcja czytająca ramkę danych z wykrywacza. Próbuje odczytać i sparsować jedną ramkę danych z bufora portu szeregowego. </p>
+<dl class="section return"><dt>Returns</dt><dd>Struktura <a class="el" href="structDetectorData.html" title="Struktura danych z detektora. Reprezentuje pojedynczą ramkę danych odebraną z lub wysłaną do urządzen...">DetectorData</a> z odczytanymi danymi. Pole <code>is_valid</code> będzie <code>false</code>, jeśli w buforze nie ma pełnej ramki. </dd></dl>
 
 </div>
 </div>
@@ -328,12 +328,12 @@ Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Funkcja wysyłająca komendę do wykrywacza. </p>
+<p>Funkcja wysyłająca komendę do wykrywacza. Buduje i wysyła ramkę danych przez port szeregowy bez oczekiwania na odpowiedź. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">adrr</td><td>- adres panelu </td></tr>
-    <tr><td class="paramname">command</td><td>- numer komendy </td></tr>
-    <tr><td class="paramname">data_bytes</td><td>- bajty danych, jeśli są potrzebne do komendy </td></tr>
+    <tr><td class="paramname">adrr</td><td>Adres panelu docelowego. </td></tr>
+    <tr><td class="paramname">command</td><td>Kod komendy do wysłania. </td></tr>
+    <tr><td class="paramname">data_bytes</td><td>Wektor 8-bitowych bajtów danych dołączonych do komendy. </td></tr>
   </table>
   </dd>
 </dl>
@@ -378,17 +378,17 @@ Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Funkcja do wysłania komendy do wykrywacza oraz oczekiwanie na odpowiedź zwrotną. </p>
+<p>Funkcja do wysłania komendy do wykrywacza oraz oczekiwanie na odpowiedź zwrotną. Wysyła komendę i blokuje wykonanie do momentu otrzymania pełnej ramki odpowiedzi lub upłynięcia czasu oczekiwania. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">adrr</td><td>- adres panelu </td></tr>
-    <tr><td class="paramname">command</td><td>- numer komendy </td></tr>
-    <tr><td class="paramname">data_bytes</td><td>- bajty danych, jeśli są potrzebne do komendy </td></tr>
-    <tr><td class="paramname">timeout_ms</td><td>- czas oczekiwania na odpowiedź w milisekundach </td></tr>
+    <tr><td class="paramname">adrr</td><td>Adres panelu docelowego. </td></tr>
+    <tr><td class="paramname">command</td><td>Kod komendy do wysłania. </td></tr>
+    <tr><td class="paramname">data_bytes</td><td>Wektor 8-bitowych bajtów danych dołączonych do komendy. </td></tr>
+    <tr><td class="paramname">timeout_ms</td><td>Czas oczekiwania na odpowiedź w milisekundach. </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>Odpowiedź od wykrywacza, w formacie <a class="el" href="structDetectorData.html" title="Struktura danych z detektora.">DetectorData</a>. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>Struktura <a class="el" href="structDetectorData.html" title="Struktura danych z detektora. Reprezentuje pojedynczą ramkę danych odebraną z lub wysłaną do urządzen...">DetectorData</a> zawierająca sparsowaną odpowiedź. Pole <code>is_valid</code> będzie <code>false</code> w przypadku błędu lub timeoutu. </dd></dl>
 
 </div>
 </div>

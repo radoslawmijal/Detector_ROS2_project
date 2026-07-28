@@ -25,6 +25,7 @@
 var NAVTREE =
 [
   [ "PWM Detector ROS2", "index.html", [
+    [ "Architektura Systemu Detektora PWM", "index.html", "index" ],
     [ "Namespaces", "namespaces.html", [
       [ "Namespace List", "namespaces.html", "namespaces_dup" ],
       [ "Namespace Members", "namespacemembers.html", [

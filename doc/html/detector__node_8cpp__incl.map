@@ -1,6 +1,6 @@
 <map id="detector_node.cpp" name="detector_node.cpp">
 <area shape="rect" id="Node000001" title=" " alt="" coords="253,5,396,31"/>
-<area shape="rect" id="Node000002" href="$detector__node_8hpp.html" title=" " alt="" coords="238,79,411,119"/>
+<area shape="rect" id="Node000002" href="$detector__node_8hpp.html" title="Definicja klasy DetectorNode, która jest węzłem ROS2 zarządzającym komunikacją z detektorem." alt="" coords="238,79,411,119"/>
 <area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="327,31,327,65,322,65,322,31"/>
 <area shape="rect" id="Node000003" title=" " alt="" coords="5,174,137,199"/>
 <area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="270,121,119,172,117,167,268,116"/>
@@ -8,7 +8,7 @@
 <area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="306,121,265,159,261,155,302,117"/>
 <area shape="rect" id="Node000005" title=" " alt="" coords="327,167,509,207"/>
 <area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="347,117,389,155,386,159,344,121"/>
-<area shape="rect" id="Node000006" href="$detector__driver_8hpp.html" title=" " alt="" coords="533,167,706,207"/>
+<area shape="rect" id="Node000006" href="$detector__driver_8hpp.html" title="Definicja klasy DetectorDriver, odpowiedzialnej za niskopoziomową komunikację z detektorem PWM przez ..." alt="" coords="533,167,706,207"/>
 <area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="390,116,543,160,541,165,389,121"/>
 <area shape="rect" id="Node000007" title=" " alt="" coords="129,255,240,280"/>
 <area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="533,207,521,209,255,257,254,251,520,204,532,202"/>

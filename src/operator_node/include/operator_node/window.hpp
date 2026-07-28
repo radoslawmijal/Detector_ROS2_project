@@ -30,55 +30,91 @@ class Window : public QMainWindow {
 public:
     /**
      * @brief Konstruktor klasy.
+     * @param parent Wskaźnik na widget nadrzędny, domyślnie nullptr.
      */
     Window(QWidget* parent = nullptr);
     /**
      * @brief Destruktor klasy.
+     * Zwalnia zasoby i zapewnia poprawne zamknięcie aplikacji.
      */
     virtual ~Window();
 
     /**
-     * @brief Funkcja pobierająca węzeł ROS.
+     * @brief Ustawia wskaźnik na węzeł ROS, umożliwiając komunikację.
+     * @param operator_node Wskaźnik na instancję klasy OperatorNode.
      */
     void setRosNode(OperatorNode* operator_node);
 
 public slots:
     /**
-     * @brief Funkcja odbierająca sygnał o otrzymaniu ramki.
-     * Wylicza ona, który panel oraz kanał należy zmodyfikować. Na podstawie wartości z topicu,
-     * zmienia kolor panelu, czerwony - wysoka wartość, zielony - niska.
+     * @brief Slot odbierający dane pomiarowe z węzła ROS.
+     * Wywoływany po otrzymaniu nowej ramki z topicu `/detector_data`.
+     * Aktualizuje kolory paneli wizualizacyjnych oraz dodaje nowe punkty do wykresu.
+     * @param frame Obiekt ramki zawierający dane pomiarowe.
      */
     void onFrameReceived(const detector_interface::msg::Frame& frame);
     /**
-     * @brief Funkcja odbierająca odpowiedź z serwisu komend.
+     * @brief Slot odbierający odpowiedź z serwisu komend.
      * Aktualizuje interfejs użytkownika na podstawie odpowiedzi, np. wypełnia pola parametrów
      * po ich odczytaniu lub aktualizuje etykietę statusu.
+     * @param response_frame Obiekt ramki zawierający odpowiedź z serwisu.
      */
     void onCommandResponseReceived(const detector_interface::msg::Frame& response_frame);
 
-private slots: // Nowy slot do obsługi przycisku nagrywania
+private slots:
+    /**
+     * @brief Slot obsługujący kliknięcie przycisku nagrywania.
+     * Rozpoczyna lub kończy proces zapisu danych z wykresu do pliku CSV.
+     * Zmienia tekst przycisku i stan interfejsu w zależności od trybu.
+     */
     void onRecordButtonClicked();
+    /**
+     * @brief Slot obsługujący kliknięcie przycisku przełączania widoczności kanału.
+     * Pokazuje lub ukrywa pojedynczą serię danych na wykresie i aktualizuje wygląd przycisku.
+     */
     void onChannelToggleButtonClicked();
+    /**
+     * @brief Slot obsługujący kliknięcie przycisku przełączania widoczności panelu.
+     * Pokazuje lub ukrywa wszystkie cztery serie danych powiązane z danym panelem.
+     */
     void onPanelToggleButtonClicked();
 
 private:
+    /** @brief Wskaźnik na węzeł ROS2, używany do wysyłania komend i odbierania danych. */
     OperatorNode* operator_node_;
+    /** @brief Wektor wskaźników na ramki (QFrame) reprezentujące wizualnie 12 kanałów detektora. */
     std::vector<QFrame*> panels_;
+    /** @brief Etykieta na dole okna, wyświetlająca aktualny status aplikacji lub ostatnią operację. */
     QLabel* status_label_;
+    /** @brief Grupa przycisków radiowych do wyboru panelu docelowego w zakładce "Panel Operatora". */
     QButtonGroup* panel_selection_group_;
+    /** @brief Grupa przycisków radiowych do wyboru panelu docelowego w zakładce "Parametry", zsynchronizowana z `panel_selection_group_`. */
     QButtonGroup* panel_selection_group_params_;
+    /** @brief Wektor pól (QSpinBox) do wprowadzania wartości dla pierwszej grupy parametrów. */
     std::vector<QSpinBox*> params_group1_spinboxes_;
+    /** @brief Wektor pól (QSpinBox) do wprowadzania wartości dla drugiej grupy parametrów. */
     std::vector<QSpinBox*> params_group2_spinboxes_;
+    /** @brief Suwak do ustawiania parametru czułości. */
     QSlider* sensitivity_slider_;
+    /** @brief Etykieta wyświetlająca aktualną wartość czułości wybraną na suwaku. */
     QLabel* sensitivity_label_;
+    /** @brief Widżet wyświetlający wykres z danymi pomiarowymi. */
     QChartView* chart_view_;
+    /** @brief Wektor przechowujący 12 serii danych (QLineSeries), po jednej dla każdego kanału na wykresie. */
     std::vector<QLineSeries*> series_;
+    /** @brief Licznik czasu (w sekundach) dla osi X wykresu, inkrementowany przy każdym nowym pomiarze. */
     double time_counter_;
-    QPushButton* record_button_; // Jeden przycisk do nagrywania
-    std::vector<QPushButton*> channel_toggle_buttons_; // Przyciski do włączania/wyłączania kanałów
-    std::vector<QPushButton*> panel_toggle_buttons_;   // Przyciski do włączania/wyłączania całych paneli
+    /** @brief Przycisk do rozpoczynania i kończenia zapisu danych z wykresu do pliku. */
+    QPushButton* record_button_;
+    /** @brief Wektor przycisków do przełączania widoczności pojedynczych kanałów na wykresie. */
+    std::vector<QPushButton*> channel_toggle_buttons_;
+    /** @brief Wektor przycisków do przełączania widoczności wszystkich kanałów w danym panelu. */
+    std::vector<QPushButton*> panel_toggle_buttons_;
+    /** @brief Flaga logiczna wskazująca, czy aktualnie trwa nagrywanie danych z wykresu. */
     bool is_recording_;
+    /** @brief Kontener przechowujący nagrane punkty danych (czas, wartość) dla każdego kanału przed zapisem do pliku. */
     QMap<int, QVector<QPointF>> recorded_data_;
+    /** @brief Przycisk do czyszczenia wszystkich danych z wykresu. */
     QPushButton* clear_button_;
 };
 

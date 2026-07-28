@@ -11,5 +11,6 @@ var searchData=
   ['detectordata_8',['DetectorData',['../structDetectorData.html',1,'']]],
   ['detectordriver_9',['detectordriver',['../classDetectorDriver.html',1,'DetectorDriver'],['../classDetectorDriver.html#ae8784432d30da56da1e45affdb3fc07c',1,'DetectorDriver::DetectorDriver()']]],
   ['detectornode_10',['detectornode',['../classDetectorNode.html',1,'DetectorNode'],['../classDetectorNode.html#a068f5c47580509a394f12e9501e8d26a',1,'DetectorNode::DetectorNode()']]],
-  ['disconnect_11',['disconnect',['../classDetectorDriver.html#aff5c5f5225da5103ef8078abc92baf75',1,'DetectorDriver']]]
+  ['detektora_20pwm_11',['Architektura Systemu Detektora PWM',['../index.html',1,'']]],
+  ['disconnect_12',['disconnect',['../classDetectorDriver.html#aff5c5f5225da5103ef8078abc92baf75',1,'DetectorDriver']]]
 ];

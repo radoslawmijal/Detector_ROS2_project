@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>PWM Detector ROS2: Main Page</title>
+<title>PWM Detector ROS2: Architektura Systemu Detektora PWM</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -88,10 +88,40 @@ $(document).ready(function(){initNavTree('index.html',''); initResizable(); });
 </div>
 </div>
 
-<div class="header">
-  <div class="headertitle"><div class="title">PWM Detector ROS2 Documentation</div></div>
+<div><div class="header">
+  <div class="headertitle"><div class="title">Architektura Systemu Detektora PWM </div></div>
 </div><!--header-->
 <div class="contents">
+<div class="textblock"><h1><a class="anchor" id="intro_sec"></a>
+Wprowadzenie</h1>
+<p>Ten projekt to system oparty na ROS2 do obsługi, konfiguracji i monitorowania detektora PWM. Składa się z kilku kluczowych komponentów, które współpracują ze sobą w celu zapewnienia pełnej funkcjonalności.</p>
+<h1><a class="anchor" id="key_components_sec"></a>
+Kluczowe Komponenty</h1>
+<p>Poniżej znajduje się lista najważniejszych klas w systemie, które stanowią jego rdzeń.</p>
+<ul>
+<li><b><a class="el" href="classDetectorNode.html" title="Węzeł ROS2 odpowiedzialny za komunikację ze sprzętowym detektorem PWM.">DetectorNode</a></b> (w pakiecie <code>detector_node</code>)<ul>
+<li>Odpowiedzialny za komunikację sprzętową z detektorem PWM poprzez sterownik.</li>
+<li>Uruchamia serwis ROS2 (<code>/detector_command</code>) do przyjmowania komend (np. START, STOP, ustaw parametry).</li>
+<li>Publikuje dane pomiarowe z detektora na topicu ROS2 (<code>/detector_data</code>).</li>
+<li>Zobacz szczegółową dokumentację: <a class="el" href="classDetectorNode.html">DetectorNode</a></li>
+</ul>
+</li>
+<li><b><a class="el" href="classOperatorNode.html" title="Klasa do wizualizacji danych oraz wysyłania poleceń przez ros service. Dziedziczy z QObject,...">OperatorNode</a></b> (w pakiecie <code>operator_node</code>)<ul>
+<li>Węzeł ROS2 zintegrowany z interfejsem graficznym (GUI) opartym na Qt.</li>
+<li>Subskrybuje topic <code>/detector_data</code> w celu wizualizacji pomiarów w czasie rzeczywistym.</li>
+<li>Umożliwia użytkownikowi wysyłanie komend do <code><a class="el" href="classDetectorNode.html" title="Węzeł ROS2 odpowiedzialny za komunikację ze sprzętowym detektorem PWM.">DetectorNode</a></code> poprzez wywoływanie serwisu <code>/detector_command</code>.</li>
+<li>Zobacz szczegółową dokumentację: <a class="el" href="classOperatorNode.html">OperatorNode</a></li>
+</ul>
+</li>
+<li><b><a class="el" href="classDetectorDriver.html" title="Klasa odpowiadająca za obsługę komunikacji pomiędzy jednostką obliczeniową, a wykrywaczem,...">DetectorDriver</a></b> (w pakiecie <code>detector_node</code>)<ul>
+<li>Niskopoziomowa klasa odpowiedzialna za bezpośrednią komunikację ze sprzętem (np. przez port szeregowy UART).</li>
+<li>Hermetyzuje protokół komunikacyjny, tłumacząc komendy wysokiego poziomu na surowe ramki danych i odwrotnie.</li>
+<li>Jest wykorzystywany przez <code><a class="el" href="classDetectorNode.html" title="Węzeł ROS2 odpowiedzialny za komunikację ze sprzętowym detektorem PWM.">DetectorNode</a></code> do interakcji z fizycznym urządzeniem.</li>
+<li>Zobacz szczegółową dokumentację: <a class="el" href="classDetectorDriver.html">DetectorDriver</a> </li>
+</ul>
+</li>
+</ul>
+</div></div><!-- PageDoc -->
 </div><!-- contents -->
 </div><!-- doc-content -->
 <!-- start footer part -->

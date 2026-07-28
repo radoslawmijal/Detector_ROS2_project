@@ -125,10 +125,10 @@ Collaboration diagram for Window:</div>
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-slots" name="pub-slots"></a>
 Public Slots</h2></td></tr>
 <tr class="memitem:a16d58201d8d396e3a838727c802948c7" id="r_a16d58201d8d396e3a838727c802948c7"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classWindow.html#a16d58201d8d396e3a838727c802948c7">onFrameReceived</a> (const detector_interface::msg::Frame &amp;frame)</td></tr>
-<tr class="memdesc:a16d58201d8d396e3a838727c802948c7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Funkcja odbierająca sygnał o otrzymaniu ramki. Wylicza ona, który panel oraz kanał należy zmodyfikować. Na podstawie wartości z topicu, zmienia kolor panelu, czerwony - wysoka wartość, zielony - niska.  <br /></td></tr>
+<tr class="memdesc:a16d58201d8d396e3a838727c802948c7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Slot odbierający dane pomiarowe z węzła ROS. Wywoływany po otrzymaniu nowej ramki z topicu <code>/detector_data</code>. Aktualizuje kolory paneli wizualizacyjnych oraz dodaje nowe punkty do wykresu.  <br /></td></tr>
 <tr class="separator:a16d58201d8d396e3a838727c802948c7"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a5986d99ee8e07fd75913ea8266f6b109" id="r_a5986d99ee8e07fd75913ea8266f6b109"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classWindow.html#a5986d99ee8e07fd75913ea8266f6b109">onCommandResponseReceived</a> (const detector_interface::msg::Frame &amp;response_frame)</td></tr>
-<tr class="memdesc:a5986d99ee8e07fd75913ea8266f6b109"><td class="mdescLeft">&#160;</td><td class="mdescRight">Funkcja odbierająca odpowiedź z serwisu komend. Aktualizuje interfejs użytkownika na podstawie odpowiedzi, np. wypełnia pola parametrów po ich odczytaniu lub aktualizuje etykietę statusu.  <br /></td></tr>
+<tr class="memdesc:a5986d99ee8e07fd75913ea8266f6b109"><td class="mdescLeft">&#160;</td><td class="mdescRight">Slot odbierający odpowiedź z serwisu komend. Aktualizuje interfejs użytkownika na podstawie odpowiedzi, np. wypełnia pola parametrów po ich odczytaniu lub aktualizuje etykietę statusu.  <br /></td></tr>
 <tr class="separator:a5986d99ee8e07fd75913ea8266f6b109"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-methods" name="pub-methods"></a>
@@ -137,10 +137,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a8c86e48ef3180201cc97cb928abd66ca"><td class="mdescLeft">&#160;</td><td class="mdescRight">Konstruktor klasy.  <br /></td></tr>
 <tr class="separator:a8c86e48ef3180201cc97cb928abd66ca"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a245d821e6016fa1f6970ccbbedd635f6" id="r_a245d821e6016fa1f6970ccbbedd635f6"><td class="memItemLeft" align="right" valign="top">virtual&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classWindow.html#a245d821e6016fa1f6970ccbbedd635f6">~Window</a> ()</td></tr>
-<tr class="memdesc:a245d821e6016fa1f6970ccbbedd635f6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Destruktor klasy.  <br /></td></tr>
+<tr class="memdesc:a245d821e6016fa1f6970ccbbedd635f6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Destruktor klasy. Zwalnia zasoby i zapewnia poprawne zamknięcie aplikacji.  <br /></td></tr>
 <tr class="separator:a245d821e6016fa1f6970ccbbedd635f6"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ac67859f06974541bc7ec30518123d05b" id="r_ac67859f06974541bc7ec30518123d05b"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classWindow.html#ac67859f06974541bc7ec30518123d05b">setRosNode</a> (<a class="el" href="classOperatorNode.html">OperatorNode</a> *operator_node)</td></tr>
-<tr class="memdesc:ac67859f06974541bc7ec30518123d05b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Funkcja pobierająca węzeł ROS.  <br /></td></tr>
+<tr class="memdesc:ac67859f06974541bc7ec30518123d05b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Ustawia wskaźnik na węzeł ROS, umożliwiając komunikację.  <br /></td></tr>
 <tr class="separator:ac67859f06974541bc7ec30518123d05b"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
@@ -163,6 +163,12 @@ Public Member Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Konstruktor klasy. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">parent</td><td>Wskaźnik na widget nadrzędny, domyślnie nullptr. </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>
@@ -189,7 +195,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Destruktor klasy. </p>
+<p>Destruktor klasy. Zwalnia zasoby i zapewnia poprawne zamknięcie aplikacji. </p>
 
 </div>
 </div>
@@ -218,7 +224,13 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Funkcja odbierająca odpowiedź z serwisu komend. Aktualizuje interfejs użytkownika na podstawie odpowiedzi, np. wypełnia pola parametrów po ich odczytaniu lub aktualizuje etykietę statusu. </p>
+<p>Slot odbierający odpowiedź z serwisu komend. Aktualizuje interfejs użytkownika na podstawie odpowiedzi, np. wypełnia pola parametrów po ich odczytaniu lub aktualizuje etykietę statusu. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">response_frame</td><td>Obiekt ramki zawierający odpowiedź z serwisu. </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>
@@ -246,7 +258,13 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Funkcja odbierająca sygnał o otrzymaniu ramki. Wylicza ona, który panel oraz kanał należy zmodyfikować. Na podstawie wartości z topicu, zmienia kolor panelu, czerwony - wysoka wartość, zielony - niska. </p>
+<p>Slot odbierający dane pomiarowe z węzła ROS. Wywoływany po otrzymaniu nowej ramki z topicu <code>/detector_data</code>. Aktualizuje kolory paneli wizualizacyjnych oraz dodaje nowe punkty do wykresu. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">frame</td><td>Obiekt ramki zawierający dane pomiarowe. </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>
@@ -266,7 +284,13 @@ Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Funkcja pobierająca węzeł ROS. </p>
+<p>Ustawia wskaźnik na węzeł ROS, umożliwiając komunikację. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">operator_node</td><td>Wskaźnik na instancję klasy <a class="el" href="classOperatorNode.html" title="Klasa do wizualizacji danych oraz wysyłania poleceń przez ros service. Dziedziczy z QObject,...">OperatorNode</a>. </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>

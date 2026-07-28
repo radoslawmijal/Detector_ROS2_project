@@ -96,7 +96,7 @@ $(document).ready(function(){initNavTree('structDetectorData.html',''); initResi
 </div><!--header-->
 <div class="contents">
 
-<p>Struktura danych z detektora.  
+<p>Struktura danych z detektora. Reprezentuje pojedynczą ramkę danych odebraną z lub wysłaną do urządzenia.  
  <a href="structDetectorData.html#details">More...</a></p>
 
 <p><code>#include &lt;<a class="el" href="detector__driver_8hpp_source.html">detector_driver.hpp</a>&gt;</code></p>
@@ -104,31 +104,26 @@ $(document).ready(function(){initNavTree('structDetectorData.html',''); initResi
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
 <tr class="memitem:a213f9cd35605aa6ea811b306d62cdbac" id="r_a213f9cd35605aa6ea811b306d62cdbac"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structDetectorData.html#a213f9cd35605aa6ea811b306d62cdbac">is_valid</a> = false</td></tr>
+<tr class="memdesc:a213f9cd35605aa6ea811b306d62cdbac"><td class="mdescLeft">&#160;</td><td class="mdescRight">Flaga poprawności ramki (sprawdzona suma kontrolna i długość).  <br /></td></tr>
 <tr class="separator:a213f9cd35605aa6ea811b306d62cdbac"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aee4f07d0591981d9793c1227c3916d15" id="r_aee4f07d0591981d9793c1227c3916d15"><td class="memItemLeft" align="right" valign="top">uint8_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structDetectorData.html#aee4f07d0591981d9793c1227c3916d15">adrr</a> = 0</td></tr>
+<tr class="memdesc:aee4f07d0591981d9793c1227c3916d15"><td class="mdescLeft">&#160;</td><td class="mdescRight">Adres panelu docelowego (48 dla P1, 49 dla P2, 50 dla P3, 255 dla wszystkich).  <br /></td></tr>
 <tr class="separator:aee4f07d0591981d9793c1227c3916d15"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a713865b92289bb4c0ad961858ebe1fe5" id="r_a713865b92289bb4c0ad961858ebe1fe5"><td class="memItemLeft" align="right" valign="top">uint8_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structDetectorData.html#a713865b92289bb4c0ad961858ebe1fe5">command</a> = 0</td></tr>
+<tr class="memdesc:a713865b92289bb4c0ad961858ebe1fe5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Kod komendy zgodny z protokołem komunikacyjnym.  <br /></td></tr>
 <tr class="separator:a713865b92289bb4c0ad961858ebe1fe5"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a63ca4c7ac8d23bc8273ea3f9ecbe8b6f" id="r_a63ca4c7ac8d23bc8273ea3f9ecbe8b6f"><td class="memItemLeft" align="right" valign="top">std::vector&lt; uint16_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structDetectorData.html#a63ca4c7ac8d23bc8273ea3f9ecbe8b6f">data_bytes</a></td></tr>
+<tr class="memdesc:a63ca4c7ac8d23bc8273ea3f9ecbe8b6f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Wektor 16-bitowych słów danych; rozmiar zależy od komendy.  <br /></td></tr>
 <tr class="separator:a63ca4c7ac8d23bc8273ea3f9ecbe8b6f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:abaff9694cf9637032e1b8fad4151223c" id="r_abaff9694cf9637032e1b8fad4151223c"><td class="memItemLeft" align="right" valign="top">uint16_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structDetectorData.html#abaff9694cf9637032e1b8fad4151223c">check_sum</a> = 0</td></tr>
+<tr class="memdesc:abaff9694cf9637032e1b8fad4151223c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Obliczona lub odczytana 16-bitowa suma kontrolna.  <br /></td></tr>
 <tr class="separator:abaff9694cf9637032e1b8fad4151223c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a252c0b31f0ef203549ef61cf77f3b253" id="r_a252c0b31f0ef203549ef61cf77f3b253"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structDetectorData.html#a252c0b31f0ef203549ef61cf77f3b253">error_msg</a> = &quot;&quot;</td></tr>
+<tr class="memdesc:a252c0b31f0ef203549ef61cf77f3b253"><td class="mdescLeft">&#160;</td><td class="mdescRight">Komunikat o błędzie w przypadku, gdy is_valid == false.  <br /></td></tr>
 <tr class="separator:a252c0b31f0ef203549ef61cf77f3b253"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Struktura danych z detektora. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">is_valid</td><td>- czy dana jest poprawna (ilośc bajtów/suma kontrolna). </td></tr>
-    <tr><td class="paramname">adrr</td><td>- adres panelu, do którego wysyłana jest komenda. </td></tr>
-    <tr><td class="paramname">command</td><td>- numer komendy. </td></tr>
-    <tr><td class="paramname">data_bytes</td><td>- wektor bajtów danych; rozmiar zależy od komendy. </td></tr>
-    <tr><td class="paramname">check_sum</td><td>- suma kontrolna. </td></tr>
-    <tr><td class="paramname">error_msg</td><td>- ewentualny komunikat o błędzie. </td></tr>
-  </table>
-  </dd>
-</dl>
+<div class="textblock"><p>Struktura danych z detektora. Reprezentuje pojedynczą ramkę danych odebraną z lub wysłaną do urządzenia. </p>
 </div><h2 class="groupheader">Member Data Documentation</h2>
 <a id="aee4f07d0591981d9793c1227c3916d15" name="aee4f07d0591981d9793c1227c3916d15"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aee4f07d0591981d9793c1227c3916d15">&#9670;&#160;</a></span>adrr</h2>
@@ -141,6 +136,8 @@ Public Attributes</h2></td></tr>
         </tr>
       </table>
 </div><div class="memdoc">
+
+<p>Adres panelu docelowego (48 dla P1, 49 dla P2, 50 dla P3, 255 dla wszystkich). </p>
 
 </div>
 </div>
@@ -156,6 +153,8 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
+<p>Obliczona lub odczytana 16-bitowa suma kontrolna. </p>
+
 </div>
 </div>
 <a id="a713865b92289bb4c0ad961858ebe1fe5" name="a713865b92289bb4c0ad961858ebe1fe5"></a>
@@ -169,6 +168,8 @@ Public Attributes</h2></td></tr>
         </tr>
       </table>
 </div><div class="memdoc">
+
+<p>Kod komendy zgodny z protokołem komunikacyjnym. </p>
 
 </div>
 </div>
@@ -184,6 +185,8 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
+<p>Wektor 16-bitowych słów danych; rozmiar zależy od komendy. </p>
+
 </div>
 </div>
 <a id="a252c0b31f0ef203549ef61cf77f3b253" name="a252c0b31f0ef203549ef61cf77f3b253"></a>
@@ -198,6 +201,8 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
+<p>Komunikat o błędzie w przypadku, gdy is_valid == false. </p>
+
 </div>
 </div>
 <a id="a213f9cd35605aa6ea811b306d62cdbac" name="a213f9cd35605aa6ea811b306d62cdbac"></a>
@@ -211,6 +216,8 @@ Public Attributes</h2></td></tr>
         </tr>
       </table>
 </div><div class="memdoc">
+
+<p>Flaga poprawności ramki (sprawdzona suma kontrolna i długość). </p>
 
 </div>
 </div>

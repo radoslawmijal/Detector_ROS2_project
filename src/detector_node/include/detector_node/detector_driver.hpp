@@ -1,3 +1,8 @@
+/**
+ * @file detector_driver.hpp
+ * @brief Definicja klasy DetectorDriver, odpowiedzialnej za niskopoziomową komunikację z detektorem PWM przez port szeregowy.
+ */
+
 #ifndef DETECTOR_DRIVER_HPP
 #define DETECTOR_DRIVER_HPP
 
@@ -14,20 +19,21 @@
 
 /**
  * @brief Struktura danych z detektora.
- * @param is_valid - czy dana jest poprawna (ilośc bajtów/suma kontrolna).
- * @param adrr - adres panelu, do którego wysyłana jest komenda.
- * @param command - numer komendy.
- * @param data_bytes - wektor bajtów danych; rozmiar zależy od komendy.
- * @param check_sum - suma kontrolna.
- * @param error_msg - ewentualny komunikat o błędzie.
+ * Reprezentuje pojedynczą ramkę danych odebraną z lub wysłaną do urządzenia.
  */
 struct DetectorData {
-    bool is_valid = false;                       // sprawdzanie poprawnosci wiadomosci
-    uint8_t adrr = 0;                            // 0,1,2,255(wszystkie) - numer kanału (ASCII)
-    uint8_t command = 0;                         // patrz w dokumentacji (ASCII)
-    std::vector<uint16_t> data_bytes;            // Wektor bajtów danych; rozmiar zależy od komendy.
-    uint16_t check_sum = 0;                      // suma kontrolna (binary)
-    std::string error_msg = "";                  // komunikat o błędzie
+    /** @brief Flaga poprawności ramki (sprawdzona suma kontrolna i długość). */
+    bool is_valid = false;
+    /** @brief Adres panelu docelowego (48 dla P1, 49 dla P2, 50 dla P3, 255 dla wszystkich). */
+    uint8_t adrr = 0;
+    /** @brief Kod komendy zgodny z protokołem komunikacyjnym. */
+    uint8_t command = 0;
+    /** @brief Wektor 16-bitowych słów danych; rozmiar zależy od komendy. */
+    std::vector<uint16_t> data_bytes;
+    /** @brief Obliczona lub odczytana 16-bitowa suma kontrolna. */
+    uint16_t check_sum = 0;
+    /** @brief Komunikat o błędzie w przypadku, gdy is_valid == false. */
+    std::string error_msg = "";
 };
 
 /**
@@ -38,11 +44,11 @@ class DetectorDriver {
 public:
     /**
     * @brief Konstruktor sterownika.
-    * @param port - nazwa portu szeregowego
-    * @param baudrate - szybkość transmisji
-    * @param use_direction_pin - czy używać pinu direction
-    * @param gpio_chip - nazwa chipu GPIO
-    * @param direction_pin_line - numer linii pinu direction
+    * @param port Nazwa portu szeregowego (np. "/dev/ttyUSB0").
+    * @param baudrate Szybkość transmisji (np. 115200).
+    * @param use_direction_pin Czy używać pinu GPIO do sterowania kierunkiem transmisji RS-485.
+    * @param gpio_chip Nazwa chipu GPIO (np. "gpiochip0").
+    * @param direction_pin_line Numer linii pinu GPIO sterującego kierunkiem.
     */
     DetectorDriver(const std::string& port, uint32_t baudrate, bool use_direction_pin, const std::string& gpio_chip, int direction_pin_line);
     /**
@@ -52,7 +58,7 @@ public:
 
     /**
      * @brief Funkcja otwierająca port szeregowy.
-     * @return Sukces otwarcia portu.
+     * @return true, jeśli połączenie zostało pomyślnie nawiązane, w przeciwnym razie false.
      */
     bool connect();
     /**
@@ -61,64 +67,76 @@ public:
     void disconnect();
     /**
      * @brief Funkcja sprawdzająca, czy port jest otwarty.
-     * @return Status otwarcia portu.
+     * @return true, jeśli port jest otwarty i gotowy do komunikacji.
      */
     bool isConnected() const { return serial_port_.isOpen(); }
     /**
      * @brief Funkcja wysyłająca komendę do wykrywacza.
-     * @param adrr - adres panelu 
-     * @param command - numer komendy
-     * @param data_bytes - bajty danych, jeśli są potrzebne do komendy
+     * Buduje i wysyła ramkę danych przez port szeregowy bez oczekiwania na odpowiedź.
+     * @param adrr Adres panelu docelowego.
+     * @param command Kod komendy do wysłania.
+     * @param data_bytes Wektor 8-bitowych bajtów danych dołączonych do komendy.
      */
     void sendCommand(uint8_t adrr, uint8_t command, const std::vector<uint8_t>& data_bytes);
 
     /**
      * @brief Funkcja do wysłania komendy do wykrywacza oraz oczekiwanie na odpowiedź zwrotną.
-     * @param adrr - adres panelu
-     * @param command - numer komendy
-     * @param data_bytes - bajty danych, jeśli są potrzebne do komendy
-     * @param timeout_ms - czas oczekiwania na odpowiedź w milisekundach
-     * @return Odpowiedź od wykrywacza, w formacie DetectorData.
+     * Wysyła komendę i blokuje wykonanie do momentu otrzymania pełnej ramki odpowiedzi lub upłynięcia czasu oczekiwania.
+     * @param adrr Adres panelu docelowego.
+     * @param command Kod komendy do wysłania.
+     * @param data_bytes Wektor 8-bitowych bajtów danych dołączonych do komendy.
+     * @param timeout_ms Czas oczekiwania na odpowiedź w milisekundach.
+     * @return Struktura DetectorData zawierająca sparsowaną odpowiedź. Pole `is_valid` będzie `false` w przypadku błędu lub timeoutu.
      */
     DetectorData sendCommandAndWaitForResponse(uint8_t adrr, uint8_t command, const std::vector<uint8_t>& data_bytes, int timeout_ms);
     /**
      * @brief Funkcja czytająca ramkę danych z wykrywacza.
-     * @return Odpowiedź od wykrywacza, w formacie DetectorData.
+     * Próbuje odczytać i sparsować jedną ramkę danych z bufora portu szeregowego.
+     * @return Struktura DetectorData z odczytanymi danymi. Pole `is_valid` będzie `false`, jeśli w buforze nie ma pełnej ramki.
      */
     DetectorData readData();
 
 private:
     /**
      * @brief Funkcja obliczająca sumę kontrolną ramki danych.
-     * @param frame_part - część ramki do obliczenia sumy kontrolnej
-     * @return Suma kontrolna zapisana na dwóch bajtach. 
+     * @param frame_part Wektor bajtów, dla których ma być obliczona suma kontrolna.
+     * @return 16-bitowa suma kontrolna.
      */
     uint16_t calculateChecksum(const std::vector<uint8_t>& frame_part);
     /**
      * @brief Funkcja zwracająca długość danych w bajtach, dla konkretnej komendy.
-     * @param command - komenda do wykrywacza
-     * @return Ilość danych w bajtach lub -1 dla nieznanej komendy.
+     * @param command Kod komendy, dla której sprawdzana jest oczekiwana długość danych.
+     * @return Oczekiwana liczba bajtów danych dla danej komendy lub -1, jeśli komenda jest nieznana.
      */
     int getExpectedDataLength(uint8_t command);
     /**
      * @brief Funkcja parsująca ramkę danych z wewnętrznego bufora.
-     * @param buffer - bufor danych do sparsowania
-     * @return Ramka danych w strukturze DetectorData.
+     * Wyszukuje znacznik początku ramki, odczytuje nagłówek, dane i sumę kontrolną, a następnie waliduje ramkę.
+     * @param buffer Referencja do wektora bajtów (bufora), z którego odczytywane są dane. Przetworzone bajty są usuwane z bufora.
+     * @return Struktura DetectorData reprezentująca sparsowaną ramkę.
      */
     DetectorData parseFrame(std::vector<uint8_t>& buffer);
 
-    // Pola klasy dla portu szeregowego
+    /** @brief Nazwa portu szeregowego (np. "/dev/ttyUSB0"). */
     std::string port_name_;
+    /** @brief Obiekt portu szeregowego z biblioteki `serial`. */
     serial::Serial serial_port_;
+    /** @brief Szybkość transmisji w bodach. */
     uint32_t baudrate_;
+    /** @brief Mutex zapewniający wyłączny dostęp do portu szeregowego z wielu wątków. */
     std::recursive_mutex serial_mutex_;
+    /** @brief Bufor do przechowywania danych odczytanych z portu szeregowego. */
     std::vector<uint8_t> read_buffer_;
 
-    // Pola klasy dla obsługi RPi
+    /** @brief Flaga wskazująca, czy używać pinu GPIO do sterowania kierunkiem RS-485. */
     bool use_direction_pin_;
+    /** @brief Nazwa chipu GPIO (np. "gpiochip0"). */
     std::string gpio_chip_name_;
+    /** @brief Numer linii pinu GPIO używanego do sterowania kierunkiem. */
     int direction_pin_line_;
+    /** @brief Obiekt chipu GPIO z biblioteki `gpiod`. */
     gpiod::chip chip_;
+    /** @brief Obiekt linii GPIO z biblioteki `gpiod`. */
     gpiod::line direction_pin_;
 };
 

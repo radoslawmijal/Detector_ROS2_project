@@ -96,7 +96,7 @@ $(document).ready(function(){initNavTree('classDetectorNode.html',''); initResiz
 </div><!--header-->
 <div class="contents">
 
-<p>Klasa dziedzicząca po klasie rclcpp::Node. Odpowiada za obsługę komunikacji oraz przesyłu danych, z wykorzystaniem struktury ROS2.  
+<p>Węzeł ROS2 odpowiedzialny za komunikację ze sprzętowym detektorem PWM.  
  <a href="classDetectorNode.html#details">More...</a></p>
 
 <p><code>#include &lt;<a class="el" href="detector__node_8hpp_source.html">detector_node.hpp</a>&gt;</code></p>
@@ -105,7 +105,7 @@ Inheritance diagram for DetectorNode:</div>
 <div class="dyncontent">
 <div class="center"><img src="classDetectorNode__inherit__graph.png" border="0" usemap="#aDetectorNode_inherit__map" alt="Inheritance graph"/></div>
 <map name="aDetectorNode_inherit__map" id="aDetectorNode_inherit__map">
-<area shape="rect" title="Klasa dziedzicząca po klasie rclcpp::Node. Odpowiada za obsługę komunikacji oraz przesyłu danych,..." alt="" coords="5,79,117,104"/>
+<area shape="rect" title="Węzeł ROS2 odpowiedzialny za komunikację ze sprzętowym detektorem PWM." alt="" coords="5,79,117,104"/>
 <area shape="rect" title=" " alt="" coords="10,5,113,31"/>
 <area shape="poly" title=" " alt="" coords="64,44,64,79,59,79,59,44"/>
 </map>
@@ -115,7 +115,7 @@ Collaboration diagram for DetectorNode:</div>
 <div class="dyncontent">
 <div class="center"><img src="classDetectorNode__coll__graph.png" border="0" usemap="#aDetectorNode_coll__map" alt="Collaboration graph"/></div>
 <map name="aDetectorNode_coll__map" id="aDetectorNode_coll__map">
-<area shape="rect" title="Klasa dziedzicząca po klasie rclcpp::Node. Odpowiada za obsługę komunikacji oraz przesyłu danych,..." alt="" coords="5,79,117,104"/>
+<area shape="rect" title="Węzeł ROS2 odpowiedzialny za komunikację ze sprzętowym detektorem PWM." alt="" coords="5,79,117,104"/>
 <area shape="rect" title=" " alt="" coords="10,5,113,31"/>
 <area shape="poly" title=" " alt="" coords="64,44,64,79,59,79,59,44"/>
 </map>
@@ -124,14 +124,15 @@ Collaboration diagram for DetectorNode:</div>
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a068f5c47580509a394f12e9501e8d26a" id="r_a068f5c47580509a394f12e9501e8d26a"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classDetectorNode.html#a068f5c47580509a394f12e9501e8d26a">DetectorNode</a> ()</td></tr>
-<tr class="memdesc:a068f5c47580509a394f12e9501e8d26a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Konstruktor klasy.  <br /></td></tr>
+<tr class="memdesc:a068f5c47580509a394f12e9501e8d26a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Konstruktor klasy. Inicjalizuje publisher, serwer serwisu, timer oraz sterownik <code><a class="el" href="classDetectorDriver.html" title="Klasa odpowiadająca za obsługę komunikacji pomiędzy jednostką obliczeniową, a wykrywaczem,...">DetectorDriver</a></code>.  <br /></td></tr>
 <tr class="separator:a068f5c47580509a394f12e9501e8d26a"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a2d225ec3c161cc2cced715f641c9d522" id="r_a2d225ec3c161cc2cced715f641c9d522"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classDetectorNode.html#a2d225ec3c161cc2cced715f641c9d522">~DetectorNode</a> ()</td></tr>
-<tr class="memdesc:a2d225ec3c161cc2cced715f641c9d522"><td class="mdescLeft">&#160;</td><td class="mdescRight">Destruktor klasy.  <br /></td></tr>
+<tr class="memdesc:a2d225ec3c161cc2cced715f641c9d522"><td class="mdescLeft">&#160;</td><td class="mdescRight">Destruktor klasy. Zapewnia poprawne zamknięcie zasobów.  <br /></td></tr>
 <tr class="separator:a2d225ec3c161cc2cced715f641c9d522"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Klasa dziedzicząca po klasie rclcpp::Node. Odpowiada za obsługę komunikacji oraz przesyłu danych, z wykorzystaniem struktury ROS2. </p>
+<div class="textblock"><p>Węzeł ROS2 odpowiedzialny za komunikację ze sprzętowym detektorem PWM. </p>
+<p>Ten węzeł inicjalizuje sterownik <code><a class="el" href="classDetectorDriver.html" title="Klasa odpowiadająca za obsługę komunikacji pomiędzy jednostką obliczeniową, a wykrywaczem,...">DetectorDriver</a></code> do komunikacji niskopoziomowej. Uruchamia serwer serwisu <code>/detector_command</code> do odbierania komend od innych węzłów (np. od GUI). W pętli odczytuje dane pomiarowe z detektora i publikuje je na topicu <code>/detector_data</code>. </p>
 </div><h2 class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a068f5c47580509a394f12e9501e8d26a" name="a068f5c47580509a394f12e9501e8d26a"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a068f5c47580509a394f12e9501e8d26a">&#9670;&#160;</a></span>DetectorNode()</h2>
@@ -148,7 +149,7 @@ Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Konstruktor klasy. </p>
+<p>Konstruktor klasy. Inicjalizuje publisher, serwer serwisu, timer oraz sterownik <code><a class="el" href="classDetectorDriver.html" title="Klasa odpowiadająca za obsługę komunikacji pomiędzy jednostką obliczeniową, a wykrywaczem,...">DetectorDriver</a></code>. </p>
 
 </div>
 </div>
@@ -167,7 +168,7 @@ Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Destruktor klasy. </p>
+<p>Destruktor klasy. Zapewnia poprawne zamknięcie zasobów. </p>
 
 </div>
 </div>
