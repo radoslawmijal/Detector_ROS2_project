@@ -77,6 +77,7 @@ private:
     QPushButton* stop_recording_button_;
     bool is_recording_;
     QMap<int, QVector<QPointF>> recorded_data_;
+    QPushButton* clear_button_;
 };
 
 #endif // WINDOW_HPP

@@ -15,7 +15,7 @@ Window::Window(QWidget* parent)
     : QMainWindow(parent), operator_node_(nullptr), panel_selection_group_(nullptr),
       panel_selection_group_params_(nullptr), sensitivity_slider_(nullptr), sensitivity_label_(nullptr),
       chart_view_(nullptr), time_counter_(0.0), start_recording_button_(nullptr),
-      stop_recording_button_(nullptr), is_recording_(false)
+      stop_recording_button_(nullptr), is_recording_(false), clear_button_(nullptr)
 {
     // Ustawienia okna - standardowe, z możliwością zmiany rozmiaru
     setWindowTitle("Operator Panel");
@@ -377,6 +377,26 @@ Window::Window(QWidget* parent)
 
     connect(start_recording_button_, &QPushButton::clicked, this, &Window::onStartRecordingClicked);
     connect(stop_recording_button_, &QPushButton::clicked, this, &Window::onStopRecordingClicked);
+
+    // --- Przycisk czyszczenia wykresu ---
+    auto* clearButtonWidget = new QWidget();
+    auto* clearButtonLayout = new QHBoxLayout(clearButtonWidget);
+    clear_button_ = new QPushButton("Wyczyść wykres");
+    clear_button_->setEnabled(false);
+
+    clearButtonLayout->addStretch();
+    clearButtonLayout->addWidget(clear_button_);
+    clearButtonLayout->addStretch();
+    chartsLayout->addStretch();
+    chartsLayout->addWidget(clearButtonWidget);
+
+    // Połączenie przycisku
+    connect(clear_button_, &QPushButton::clicked, [this]() {
+        for (int i = 0; i < 12; ++i) {
+            series_[i]->clear();
+        }
+        time_counter_ = 0.0;
+    });
 
     // --- Etykieta statusu ---
     status_label_ = new QLabel("Status: Oczekiwanie na komendę...");
