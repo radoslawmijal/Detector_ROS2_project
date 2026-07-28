@@ -51,7 +51,15 @@ private:
      */
     void topicCallback(const detector_interface::msg::Frame::SharedPtr msg);
 
+    /**
+     * @brief Subscriber na topicu /detector_data.
+     * Subskrybuje topic, nadający dane z wykrywacza w formacie Frame.
+     */
     rclcpp::Subscription<detector_interface::msg::Frame>::SharedPtr subscriber_;
+    /**
+     * @brief Klient serwisu /detector_command.
+     * Wysyła zapytania i odbiera odpowiedź odnośnie komend przesyłanych do wykrywacza przez serwis.
+     */
     rclcpp::Client<detector_interface::srv::SendCommand>::SharedPtr client_;
 };
 

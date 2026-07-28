@@ -1,13 +1,16 @@
 #include <operator_node/operator_node.hpp>
 
 OperatorNode::OperatorNode() : QObject(), Node("operator_node") {
+    // Polityka QoS
     auto sensor_qos = rclcpp::QoS(rclcpp::KeepLast(10)).best_effort().durability_volatile();
 
+    // Subskrybent topicu detector_data
     subscriber_ = this->create_subscription<detector_interface::msg::Frame>(
         "detector_data",
         sensor_qos,
         std::bind(&OperatorNode::topicCallback, this, std::placeholders::_1));
 
+    // Klient serwisu detector_command
     client_ = this->create_client<detector_interface::srv::SendCommand>("detector_command");
 }
 
@@ -18,11 +21,13 @@ void OperatorNode::topicCallback(const detector_interface::msg::Frame::SharedPtr
 }
 
 void OperatorNode::sendCommand(const uint16_t command, const uint8_t adrr, const std::vector<uint8_t>& data_bytes) {
+    // Serwis niedostępny
     if (!client_->wait_for_service(std::chrono::seconds(1))) {
         RCLCPP_ERROR(this->get_logger(), "Serwis 'detector_command' jest niedostępny.");
         return;
     }
 
+    // Zapytanie do serwisu
     auto request = std::make_shared<detector_interface::srv::SendCommand::Request>();
     request->command = command; // Komenda do wykonania
     request->adrr = adrr;       // Adres rozgłoszeniowy do wszystkich paneli
@@ -58,6 +63,7 @@ void OperatorNode::sendCommand(const uint16_t command, const uint8_t adrr, const
     auto response_received_callback = [this](ServiceResponseFuture future) {
         detector_interface::msg::Frame response_frame;
         try {
+            // Oczekiwanie na odpowiedź od serwera, bez blokowania wątku
             auto response = future.get();
             response_frame = response->frame;
             emit commandResponseReceived(response_frame);
@@ -68,5 +74,6 @@ void OperatorNode::sendCommand(const uint16_t command, const uint8_t adrr, const
             emit commandResponseReceived(response_frame);
         }
     };
+    // Wysłanie zapytania
     client_->async_send_request(request, response_received_callback);
 }

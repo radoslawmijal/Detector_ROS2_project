@@ -14,7 +14,8 @@
 Window::Window(QWidget* parent)
     : QMainWindow(parent), operator_node_(nullptr), panel_selection_group_(nullptr),
       panel_selection_group_params_(nullptr), sensitivity_slider_(nullptr), sensitivity_label_(nullptr),
-      chart_view_(nullptr), time_counter_(0.0), record_button_(nullptr), is_recording_(false), clear_button_(nullptr)
+      chart_view_(nullptr), time_counter_(0.0), record_button_(nullptr),
+      channel_toggle_buttons_(12, nullptr), panel_toggle_buttons_(3, nullptr), is_recording_(false), clear_button_(nullptr)
 {
     // Ustawienia okna - standardowe, z możliwością zmiany rozmiaru
     setWindowTitle("Operator Panel");
@@ -361,6 +362,39 @@ Window::Window(QWidget* parent)
     chart_view_->setRenderHint(QPainter::Antialiasing);
     chartsLayout->addWidget(chart_view_);
 
+    // --- Panel sterowania widocznością kanałów i paneli ---
+    auto* visibilityControlGroup = new QGroupBox("Widoczność kanałów i paneli");
+    auto* visibilityLayout = new QGridLayout(visibilityControlGroup);
+
+    // Nagłówki kolumn
+    visibilityLayout->addWidget(new QLabel("Panel"), 0, 0, Qt::AlignCenter);
+    visibilityLayout->addWidget(new QLabel("Kanał 1"), 0, 1, Qt::AlignCenter);
+    visibilityLayout->addWidget(new QLabel("Kanał 2"), 0, 2, Qt::AlignCenter);
+    visibilityLayout->addWidget(new QLabel("Kanał 3"), 0, 3, Qt::AlignCenter);
+    visibilityLayout->addWidget(new QLabel("Kanał 4"), 0, 4, Qt::AlignCenter);
+
+    // Przyciski dla każdego panelu i kanału
+    for (int panel_idx = 0; panel_idx < 3; ++panel_idx) {
+        // Przycisk dla całego panelu
+        panel_toggle_buttons_[panel_idx] = new QPushButton(QString("Panel %1 ON").arg(panel_idx + 1));
+        // Używamy QObject::setProperty do przechowywania indeksu panelu
+        panel_toggle_buttons_[panel_idx]->setProperty("panel_index", panel_idx);
+        panel_toggle_buttons_[panel_idx]->setStyleSheet("background-color: #28a745;"); // Zielony - ON
+        connect(panel_toggle_buttons_[panel_idx], &QPushButton::clicked, this, &Window::onPanelToggleButtonClicked);
+        visibilityLayout->addWidget(panel_toggle_buttons_[panel_idx], panel_idx + 1, 0);
+
+        for (int channel_in_panel_idx = 0; channel_in_panel_idx < 4; ++channel_in_panel_idx) {
+            int series_idx = panel_idx * 4 + channel_in_panel_idx;
+            channel_toggle_buttons_[series_idx] = new QPushButton(QString("K%1 ON").arg(channel_in_panel_idx + 1));
+            // Używamy QObject::setProperty do przechowywania indeksu serii
+            channel_toggle_buttons_[series_idx]->setProperty("series_index", series_idx);
+            channel_toggle_buttons_[series_idx]->setStyleSheet("background-color: #28a745;"); // Zielony - ON
+            connect(channel_toggle_buttons_[series_idx], &QPushButton::clicked, this, &Window::onChannelToggleButtonClicked);
+            visibilityLayout->addWidget(channel_toggle_buttons_[series_idx], panel_idx + 1, channel_in_panel_idx + 1);
+        }
+    }
+    chartsLayout->addWidget(visibilityControlGroup);
+
     // --- Panel sterowania wykresem (zapis i czyszczenie) ---
     auto* recordControlWidget = new QWidget();
     auto* recordControlLayout = new QHBoxLayout(recordControlWidget);
@@ -496,6 +530,74 @@ void Window::onCommandResponseReceived(const detector_interface::msg::Frame& res
     if (!status_msg.isEmpty()) {
         status_label_->setText("Status: " + status_msg);
     }
+}
+
+void Window::onChannelToggleButtonClicked()
+{
+    QPushButton* button = qobject_cast<QPushButton*>(sender());
+    if (!button) return;
+
+    int series_idx = button->property("series_index").toInt();
+    if (series_idx < 0 || series_idx >= static_cast<int>(series_.size())) return;
+
+    bool is_visible = series_[series_idx]->isVisible();
+    series_[series_idx]->setVisible(!is_visible);
+
+    if (is_visible) {
+        button->setText(QString("K%1 OFF").arg((series_idx % 4) + 1));
+        button->setStyleSheet("background-color: #dc3545;"); // Czerwony - OFF
+    } else {
+        button->setText(QString("K%1 ON").arg((series_idx % 4) + 1));
+        button->setStyleSheet("background-color: #28a745;"); // Zielony - ON
+    }
+
+    // Sprawdź stan panelu i zaktualizuj przycisk panelu
+    int panel_idx = series_idx / 4;
+    bool all_channels_visible_in_panel = true;
+    for (int i = 0; i < 4; ++i) {
+        if (!series_[panel_idx * 4 + i]->isVisible()) {
+            all_channels_visible_in_panel = false;
+            break;
+        }
+    }
+    if (all_channels_visible_in_panel) {
+        panel_toggle_buttons_[panel_idx]->setText(QString("Panel %1 ON").arg(panel_idx + 1));
+        panel_toggle_buttons_[panel_idx]->setStyleSheet("background-color: #28a745;");
+    } else {
+        panel_toggle_buttons_[panel_idx]->setText(QString("Panel %1 OFF").arg(panel_idx + 1));
+        panel_toggle_buttons_[panel_idx]->setStyleSheet("background-color: #dc3545;");
+    }
+}
+
+void Window::onPanelToggleButtonClicked()
+{
+    QPushButton* button = qobject_cast<QPushButton*>(sender());
+    if (!button) return;
+
+    int panel_idx = button->property("panel_index").toInt();
+    if (panel_idx < 0 || panel_idx >= static_cast<int>(panel_toggle_buttons_.size())) return;
+
+    // Sprawdzamy, czy którykolwiek kanał w panelu jest widoczny.
+    // Jeśli tak, to kliknięcie przycisku panelu ukryje wszystkie.
+    // Jeśli wszystkie są ukryte, kliknięcie przycisku panelu pokaże wszystkie.
+    bool any_channel_visible_in_panel = false;
+    for (int i = 0; i < 4; ++i) {
+        if (series_[panel_idx * 4 + i]->isVisible()) {
+            any_channel_visible_in_panel = true;
+            break;
+        }
+    }
+    bool should_be_visible = !any_channel_visible_in_panel; // Nowy stan widoczności
+
+    for (int i = 0; i < 4; ++i) {
+        int series_idx = panel_idx * 4 + i;
+        series_[series_idx]->setVisible(should_be_visible);
+        // Aktualizuj odpowiadający przycisk kanału
+        channel_toggle_buttons_[series_idx]->setText(QString("K%1 %2").arg(i + 1).arg(should_be_visible ? "ON" : "OFF"));
+        channel_toggle_buttons_[series_idx]->setStyleSheet(QString("background-color: %1;").arg(should_be_visible ? "#28a745" : "#dc3545"));
+    }
+    button->setText(QString("Panel %1 %2").arg(panel_idx + 1).arg(should_be_visible ? "ON" : "OFF"));
+    button->setStyleSheet(QString("background-color: %1;").arg(should_be_visible ? "#28a745" : "#dc3545"));
 }
 
 void Window::onRecordButtonClicked()

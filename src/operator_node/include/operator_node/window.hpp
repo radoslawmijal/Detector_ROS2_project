@@ -58,6 +58,8 @@ public slots:
 
 private slots: // Nowy slot do obsługi przycisku nagrywania
     void onRecordButtonClicked();
+    void onChannelToggleButtonClicked();
+    void onPanelToggleButtonClicked();
 
 private:
     OperatorNode* operator_node_;
@@ -73,6 +75,8 @@ private:
     std::vector<QLineSeries*> series_;
     double time_counter_;
     QPushButton* record_button_; // Jeden przycisk do nagrywania
+    std::vector<QPushButton*> channel_toggle_buttons_; // Przyciski do włączania/wyłączania kanałów
+    std::vector<QPushButton*> panel_toggle_buttons_;   // Przyciski do włączania/wyłączania całych paneli
     bool is_recording_;
     QMap<int, QVector<QPointF>> recorded_data_;
     QPushButton* clear_button_;
