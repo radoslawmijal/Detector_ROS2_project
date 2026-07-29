@@ -643,6 +643,39 @@ Window::Window(QWidget* parent)
         clear_button_->setEnabled(false); // Wyłącz przycisk po wyczyszczeniu
     });
 
+    // =================== Zakładka 4: Notatki ===================
+    auto* notesTab = new QWidget();
+    auto* notesLayout = new QVBoxLayout(notesTab);
+    tabWidget->addTab(notesTab, "Notatki");
+
+    auto* notesTextEdit = new QTextEdit();
+    notesTextEdit->setPlaceholderText("Wpisz swoje uwagi lub komentarze dotyczące zapisu danych...");
+    notesLayout->addWidget(notesTextEdit);
+
+    auto* notesButtonsWidget = new QWidget();
+    auto* notesButtonsLayout = new QHBoxLayout(notesButtonsWidget);
+    auto* saveNotesButton = new QPushButton("Zapisz uwagi do pliku .txt");
+    auto* clearNotesButton = new QPushButton("Wyczyść pole");
+
+    notesButtonsLayout->addStretch();
+    notesButtonsLayout->addWidget(saveNotesButton);
+    notesButtonsLayout->addWidget(clearNotesButton);
+    notesButtonsLayout->addStretch();
+    notesLayout->addWidget(notesButtonsWidget);
+
+    connect(saveNotesButton, &QPushButton::clicked, [this, notesTextEdit]() {
+        QString fileName = QFileDialog::getSaveFileName(this, "Zapisz uwagi", "", "Pliki tekstowe (*.txt);;Wszystkie pliki (*)");
+        if (fileName.isEmpty()) { status_label_->setText("Status: Zapis uwag anulowany."); return; }
+        QFile file(fileName);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) { status_label_->setText("Status: Błąd! Nie można otworzyć pliku do zapisu uwag."); return; }
+        QTextStream out(&file);
+        out << notesTextEdit->toPlainText();
+        file.close();
+        status_label_->setText(QString("Status: Uwagi zapisano pomyślnie do pliku %1.").arg(QFileInfo(fileName).fileName()));
+    });
+
+    connect(clearNotesButton, &QPushButton::clicked, notesTextEdit, &QTextEdit::clear);
+
     // --- Etykieta statusu ---
     status_label_ = new QLabel("Status: Oczekiwanie na komendę...");
     status_label_->setAlignment(Qt::AlignCenter);
