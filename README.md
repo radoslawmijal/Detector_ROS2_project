@@ -132,6 +132,17 @@ Komunikacja z urządzeniem odbywa się za pomocą ramek o zdefiniowanej struktur
 
 ### Kroki (Środowisko produkcyjne - przykład)
 
+**Uwaga:** Poniższe instrukcje dotyczą przykładowego wdrożenia. W Twoim projekcie plik `docker-compose.prod.yml` nie istnieje, a konfiguracja deweloperska znajduje się w `.devcontainer/docker-compose.yml`.
+
+#### Aktualizacja środowiska
+
+*   **Gdy zmieniasz kod źródłowy:** Musisz przebudować obraz i odtworzyć kontener:
+    ```bash
+    docker compose -f .devcontainer/docker-compose.yml build
+    docker compose -f .devcontainer/docker-compose.yml up --force-recreate -d
+    ```
+
+
 Do wdrożenia produkcyjnego można użyć przygotowanego pliku `docker-compose.prod.yml`.
 
 1.  **Zbuduj obraz produkcyjny:**
