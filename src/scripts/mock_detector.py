@@ -72,13 +72,13 @@ def send_measurement_frame(ser, adrr):
 def get_expected_incoming_data_length(command):
     """Zwraca oczekiwaną długość danych dla przychodzącej komendy."""
     # Komendy bez danych od klienta
-    if command in [0x53, 0x48, 0x55, 0x75, 0x4B]:
+    if command in [0x53, 0x48, 0x4B]:
         return 0
     # Komendy z 1 bajtem danych
     if command in [0x47]:
         return 1
     # Komendy z 8 bajtami danych
-    if command in [0x50, 0x70]:
+    if command in [0x50, 0x70, 0x55, 0x75]:
         return 8
     # Nieznana komenda
     return -1

@@ -209,13 +209,15 @@ Window::Window(QWidget* parent)
     // Przyciski do zarządzania parametrami
     auto* paramsCommandWidget = new QWidget();
     auto* paramsCommandLayout = new QHBoxLayout(paramsCommandWidget);
-    auto* readButton = new QPushButton("Odczytaj");
+    auto* readGroup1Button = new QPushButton("Odczytaj Gr. 1");
+    auto* readGroup2Button = new QPushButton("Odczytaj Gr. 2");
     auto* writeButton = new QPushButton("Ustaw");
     auto* defaultsButton = new QPushButton("Ustaw domyślne");
     auto* saveButton = new QPushButton("Zapisz do pliku");
     auto* loadButton = new QPushButton("Wczytaj z pliku");
     paramsCommandLayout->addStretch();
-    paramsCommandLayout->addWidget(readButton);
+    paramsCommandLayout->addWidget(readGroup1Button);
+    paramsCommandLayout->addWidget(readGroup2Button);
     paramsCommandLayout->addWidget(writeButton);
     paramsCommandLayout->addWidget(defaultsButton);
     paramsCommandLayout->addStretch();
@@ -224,16 +226,28 @@ Window::Window(QWidget* parent)
     paramsLayout->addWidget(paramsCommandWidget);
 
     // Połączenie przycisków parametrów
-    connect(readButton, &QPushButton::clicked, [this]() {
+    connect(readGroup1Button, &QPushButton::clicked, [this]() {
         if (!operator_node_) return;
         int checked_id = panel_selection_group_->checkedId();
-        if (checked_id == -1 || checked_id == 255) {
-            status_label_->setText("Status: Wybierz pojedynczy panel do odczytu parametrów.");
+        if (checked_id == -1) {
+            status_label_->setText("Status: Wybierz panel docelowy do odczytu parametrów.");
             return;
         }
         uint8_t address = static_cast<uint8_t>(checked_id);
-        operator_node_->sendCommand(0x55, address); // Odczyt grupy 1
-        operator_node_->sendCommand(0x75, address); // Odczyt grupy 2
+        std::vector<uint8_t> data(8, 0x30); // 8 bajtów '0' jako placeholder
+        operator_node_->sendCommand(0x55, address, data); // Odczyt grupy 1
+    });
+
+    connect(readGroup2Button, &QPushButton::clicked, [this]() {
+        if (!operator_node_) return;
+        int checked_id = panel_selection_group_->checkedId();
+        if (checked_id == -1) {
+            status_label_->setText("Status: Wybierz panel docelowy do odczytu parametrów.");
+            return;
+        }
+        uint8_t address = static_cast<uint8_t>(checked_id);
+        std::vector<uint8_t> data(8, 0x30); // 8 bajtów '0' jako placeholder
+        operator_node_->sendCommand(0x75, address, data); // Odczyt grupy 2
     });
 
     connect(writeButton, &QPushButton::clicked, [this]() {
@@ -342,8 +356,11 @@ Window::Window(QWidget* parent)
 
     // Utworzenie serii danych (12 kanałów)
     series_.resize(12);
-    QList<QColor> colors = { Qt::red, Qt::green, Qt::blue, Qt::cyan, Qt::magenta, Qt::yellow, Qt::darkRed, Qt::darkGreen, Qt::darkBlue, Qt::darkCyan, Qt::darkMagenta, Qt::darkYellow };
-
+    QList<QColor> colors = {
+    Qt::red, Qt::darkRed, Qt::magenta, Qt::darkMagenta,
+    Qt::yellow, Qt::darkYellow, Qt::green, Qt::darkGreen,
+    Qt::cyan, Qt::darkCyan, Qt::blue, Qt::darkBlue};
+    
     for (int i = 0; i < 12; ++i) {
         series_[i] = new QLineSeries();
         int panel_num = (i / 4) + 1;
