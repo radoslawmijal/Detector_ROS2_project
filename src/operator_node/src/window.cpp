@@ -14,7 +14,8 @@
 Window::Window(QWidget* parent)
     : QMainWindow(parent), operator_node_(nullptr), panel_selection_group_(nullptr),
       panel_selection_group_params_(nullptr), sensitivity_slider_(nullptr), sensitivity_label_(nullptr),
-      chart_view_(nullptr), time_counter_(0.0), record_button_(nullptr),
+      chart_view_(nullptr), time_counter_(0.0),
+      record_button_(nullptr),
       channel_toggle_buttons_(12, nullptr), panel_toggle_buttons_(3, nullptr), is_recording_(false), clear_button_(nullptr)
 {
     // Ustawienia okna - standardowe, z możliwością zmiany rozmiaru
@@ -107,12 +108,24 @@ Window::Window(QWidget* parent)
             // Pobierz zaznaczony adres. Domyślnie 255, jeśli nic nie jest zaznaczone.
             int checked_id = panel_selection_group_->checkedId();
             uint8_t address = (checked_id != -1) ? static_cast<uint8_t>(checked_id) : 255;
+            
+            // Wyświetl wysyłaną ramkę
+            std::vector<uint8_t> frame_part = {0x3A, address, (uint8_t)0x53};
+            uint16_t crc = calculateChecksum(frame_part);
+            std::vector<uint8_t> full_frame = frame_part;
+            full_frame.push_back(crc & 0xFF);
+            full_frame.push_back((crc >> 8) & 0xFF);
+            displayFrame(full_frame, sent_frame_widgets_);
+            displayFrame({}, received_frame_widgets_);
+
             operator_node_->sendCommand(0x53, address);
         }
     });
     connect(stopButton, &QPushButton::clicked, [this]() {
         if (operator_node_) {
             // Pobierz zaznaczony adres. Domyślnie 255, jeśli nic nie jest zaznaczone.
+            // Komenda STOP jest specjalna i jest wysyłana wielokrotnie w sterowniku.
+            // Tutaj wizualizujemy tylko pojedyncze wywołanie.
             int checked_id = panel_selection_group_->checkedId();
             uint8_t address = (checked_id != -1) ? static_cast<uint8_t>(checked_id) : 255;
             operator_node_->sendCommand(0x48, address);
@@ -225,6 +238,33 @@ Window::Window(QWidget* parent)
     paramsCommandLayout->addWidget(saveButton);
     paramsLayout->addWidget(paramsCommandWidget);
 
+    // --- Wizualizacja Ramek ---
+    auto* frameVizGroup = new QGroupBox("Wizualizacja Ramek Komend");
+    auto* frameVizLayout = new QVBoxLayout(frameVizGroup);
+
+    auto createFrameLine = [&](const QString& label, std::vector<QLineEdit*>& widgets_vec) {
+        auto* lineWidget = new QWidget();
+        auto* lineLayout = new QHBoxLayout(lineWidget);
+        lineLayout->setContentsMargins(0,0,0,0);
+        lineLayout->addWidget(new QLabel(label));
+        widgets_vec.resize(16); // Max 16 bajtów do wyświetlenia
+        for(int i = 0; i < 16; ++i) {
+            widgets_vec[i] = new QLineEdit("--");
+            widgets_vec[i]->setReadOnly(true);
+            widgets_vec[i]->setFixedSize(35, 25);
+            widgets_vec[i]->setAlignment(Qt::AlignCenter);
+            widgets_vec[i]->setStyleSheet("background-color: #3a3a3a; border: 1px solid #555; font-family: 'monospace';");
+            lineLayout->addWidget(widgets_vec[i]);
+        }
+        lineLayout->addStretch();
+        return lineWidget;
+    };
+
+    frameVizLayout->addWidget(createFrameLine("Wysłana:  ", sent_frame_widgets_));
+    frameVizLayout->addWidget(createFrameLine("Odebrana:", received_frame_widgets_));
+    paramsLayout->addWidget(frameVizGroup);
+
+
     // Połączenie przycisków parametrów
     connect(readGroup1Button, &QPushButton::clicked, [this]() {
         if (!operator_node_) return;
@@ -235,6 +275,17 @@ Window::Window(QWidget* parent)
         }
         uint8_t address = static_cast<uint8_t>(checked_id);
         std::vector<uint8_t> data(8, 0x30); // 8 bajtów '0' jako placeholder
+
+        // Wyświetl wysyłaną ramkę
+        std::vector<uint8_t> frame_part = {0x3A, address, (uint8_t)0x55};
+        frame_part.insert(frame_part.end(), data.begin(), data.end());
+        uint16_t crc = calculateChecksum(frame_part);
+        std::vector<uint8_t> full_frame = frame_part;
+        full_frame.push_back(crc & 0xFF);
+        full_frame.push_back((crc >> 8) & 0xFF);
+        displayFrame(full_frame, sent_frame_widgets_);
+        displayFrame({}, received_frame_widgets_);
+
         operator_node_->sendCommand(0x55, address, data); // Odczyt grupy 1
     });
 
@@ -247,6 +298,17 @@ Window::Window(QWidget* parent)
         }
         uint8_t address = static_cast<uint8_t>(checked_id);
         std::vector<uint8_t> data(8, 0x30); // 8 bajtów '0' jako placeholder
+
+        // Wyświetl wysyłaną ramkę
+        std::vector<uint8_t> frame_part = {0x3A, address, (uint8_t)0x75};
+        frame_part.insert(frame_part.end(), data.begin(), data.end());
+        uint16_t crc = calculateChecksum(frame_part);
+        std::vector<uint8_t> full_frame = frame_part;
+        full_frame.push_back(crc & 0xFF);
+        full_frame.push_back((crc >> 8) & 0xFF);
+        displayFrame(full_frame, sent_frame_widgets_);
+        displayFrame({}, received_frame_widgets_);
+
         operator_node_->sendCommand(0x75, address, data); // Odczyt grupy 2
     });
 
@@ -258,13 +320,38 @@ Window::Window(QWidget* parent)
 
         std::vector<uint8_t> data1, data2;
         for(QSpinBox* spinbox : params_group1_spinboxes_) { uint16_t val = spinbox->value(); data1.push_back(val & 0xFF); data1.push_back((val >> 8) & 0xFF); }
+        
+        // Wyświetl i wyślij komendę dla grupy 1
+        std::vector<uint8_t> frame_part1 = {0x3A, address, (uint8_t)0x50};
+        frame_part1.insert(frame_part1.end(), data1.begin(), data1.end());
+        uint16_t crc1 = calculateChecksum(frame_part1);
+        std::vector<uint8_t> full_frame1 = frame_part1;
+        full_frame1.push_back(crc1 & 0xFF);
+        full_frame1.push_back((crc1 >> 8) & 0xFF);
+        displayFrame(full_frame1, sent_frame_widgets_);
+        displayFrame({}, received_frame_widgets_);
         operator_node_->sendCommand(0x50, address, data1); // Ustaw grupę 1
 
         for(QSpinBox* spinbox : params_group2_spinboxes_) { uint16_t val = spinbox->value(); data2.push_back(val & 0xFF); data2.push_back((val >> 8) & 0xFF); }
+        // Wyświetl i wyślij komendę dla grupy 2 (z małym opóźnieniem dla wizualizacji)
+        QTimer::singleShot(100, this, [=](){
+            std::vector<uint8_t> frame_part2 = {0x3A, address, (uint8_t)0x70};
+            frame_part2.insert(frame_part2.end(), data2.begin(), data2.end());
+            uint16_t crc2 = calculateChecksum(frame_part2);
+            std::vector<uint8_t> full_frame2 = frame_part2;
+            full_frame2.push_back(crc2 & 0xFF);
+            full_frame2.push_back((crc2 >> 8) & 0xFF);
+            displayFrame(full_frame2, sent_frame_widgets_);
+            displayFrame({}, received_frame_widgets_);
+        });
         operator_node_->sendCommand(0x70, address, data2); // Ustaw grupę 2
 
         // Ustaw czułość
         std::vector<uint8_t> data_sens = {static_cast<uint8_t>(sensitivity_slider_->value())};
+        QTimer::singleShot(200, this, [=](){
+            // Wyświetl ramkę dla czułości
+            // ... (analogicznie jak wyżej, jeśli potrzebne)
+        });
         operator_node_->sendCommand(0x47, address, data_sens);
     });
 
@@ -273,6 +360,15 @@ Window::Window(QWidget* parent)
         int checked_id = panel_selection_group_->checkedId();
         if (checked_id == -1) { status_label_->setText("Status: Wybierz panel docelowy."); return; }
         uint8_t address = static_cast<uint8_t>(checked_id);
+
+        // Wyświetl wysyłaną ramkę
+        std::vector<uint8_t> frame_part = {0x3A, address, (uint8_t)0x4B};
+        uint16_t crc = calculateChecksum(frame_part);
+        std::vector<uint8_t> full_frame = frame_part;
+        full_frame.push_back(crc & 0xFF);
+        full_frame.push_back((crc >> 8) & 0xFF);
+        displayFrame(full_frame, sent_frame_widgets_);
+        displayFrame({}, received_frame_widgets_);
         operator_node_->sendCommand(0x4B, address);
     });
 
@@ -512,6 +608,7 @@ void Window::onFrameReceived(const detector_interface::msg::Frame& frame) {
 void Window::onCommandResponseReceived(const detector_interface::msg::Frame& response_frame) {
     // Sprawdzenie poprawności odpowiedzi
     if (!response_frame.is_valid) {
+        displayFrame({}, received_frame_widgets_); // Wyczyść w razie błędu
         status_label_->setText(QString("Status: Błąd komendy! %1").arg(response_frame.error_msg.c_str()));
         return;
     }
@@ -519,24 +616,57 @@ void Window::onCommandResponseReceived(const detector_interface::msg::Frame& res
     uint8_t cmd = response_frame.command;
     QString status_msg;
 
-    if (cmd == 0x55) { // Odczyt parametrów grupy 1
+    // Zrekonstruuj i wyświetl odebraną ramkę
+    std::vector<uint8_t> received_part = {0x3A, response_frame.adrr, response_frame.command};
+    if (cmd == 0x47) { // Specjalna obsługa dla czułości (1 bajt danych)
+        if (!response_frame.data_bytes.empty()) {
+            received_part.push_back(static_cast<uint8_t>(response_frame.data_bytes[0]));
+        }
+    } else { // Standardowa obsługa dla wartości 16-bitowych
+        for (uint16_t val : response_frame.data_bytes) {
+            received_part.push_back(val & 0xFF);
+            received_part.push_back((val >> 8) & 0xFF);
+        }
+    }
+    // Komendy bez danych (np. potwierdzenie START/STOP) nie wchodzą w pętlę, co jest poprawne
+
+    uint16_t received_crc = calculateChecksum(received_part);
+    std::vector<uint8_t> full_received_frame = received_part;
+    full_received_frame.push_back(received_crc & 0xFF);
+    full_received_frame.push_back((received_crc >> 8) & 0xFF);
+    displayFrame(full_received_frame, received_frame_widgets_);
+
+
+    // Przetwarzanie danych z odpowiedzi
+    if (cmd == 0x55 || cmd == 0x50) { // Odczyt (0x55) lub potwierdzenie ustawienia (0x50) parametrów grupy 1
         if (response_frame.data_bytes.size() >= 4) {
             for (size_t i = 0; i < 4 && i < params_group1_spinboxes_.size(); ++i) {
                 params_group1_spinboxes_[i]->setValue(response_frame.data_bytes[i]);
             }
-            status_msg = QString("Odczytano parametry grupy 1 dla panelu %1.").arg(response_frame.adrr);
+            status_msg = (cmd == 0x55) ?
+                QString("Odczytano parametry grupy 1 dla panelu %1.").arg(response_frame.adrr) :
+                QString("Ustawiono parametry grupy 1 dla panelu %1.").arg(response_frame.adrr);
         }
-    } else if (cmd == 0x75) { // Odczyt parametrów grupy 2
+    } else if (cmd == 0x75 || cmd == 0x70) { // Odczyt (0x75) lub potwierdzenie ustawienia (0x70) parametrów grupy 2
         if (response_frame.data_bytes.size() >= 4) {
             for (size_t i = 0; i < 4 && i < params_group2_spinboxes_.size(); ++i) {
                 params_group2_spinboxes_[i]->setValue(response_frame.data_bytes[i]);
             }
-            status_msg = QString("Odczytano parametry grupy 2 dla panelu %1.").arg(response_frame.adrr);
+            status_msg = (cmd == 0x75) ?
+                QString("Odczytano parametry grupy 2 dla panelu %1.").arg(response_frame.adrr) :
+                QString("Ustawiono parametry grupy 2 dla panelu %1.").arg(response_frame.adrr);
         }
-    } else if (cmd == 0x50 || cmd == 0x70 || cmd == 0x47) {
-        status_msg = QString("Ustawiono parametry dla panelu %1.").arg(response_frame.adrr);
+    } else if (cmd == 0x47) { // Potwierdzenie ustawienia czułości
+        if (!response_frame.data_bytes.empty()) {
+            // Wartość czułości jest 8-bitowa, ale przychodzi jako uint16_t w wektorze.
+            sensitivity_slider_->setValue(static_cast<uint8_t>(response_frame.data_bytes[0]));
+            status_msg = QString("Ustawiono czułość dla panelu %1.").arg(response_frame.adrr);
+        }
     } else if (cmd == 0x4B) {
         status_msg = QString("Ustawiono domyślne parametry dla panelu %1.").arg(response_frame.adrr);
+        // UWAGA: Protokół dla komendy 0x4B zwraca 8 bajtów, ale nie jest jasne,
+        // do której grupy parametrów się odnoszą. Dla pewności, po ustawieniu
+        // domyślnych, warto ręcznie odczytać obie grupy przyciskami "Odczytaj Gr. 1/2".
     } else if (cmd == 0x53) {
         status_msg = "Komenda START wysłana pomyślnie.";
     } else if (cmd == 0x48) {
@@ -699,5 +829,31 @@ void Window::onRecordButtonClicked()
         file.close();
         recorded_data_.clear();
         status_label_->setText(QString("Status: Dane zapisano pomyślnie do pliku %1.").arg(QFileInfo(fileName).fileName()));
+    }
+}
+
+uint16_t Window::calculateChecksum(const std::vector<uint8_t>& frame_part) {
+    uint32_t crc = 0;
+
+    // Pętla po wszystkich bajtach w buforze i zastosowanie algorytmu
+    for (const auto& byte : frame_part) {
+        crc = (static_cast<unsigned char>(crc >> 8)) | (crc << 8);
+        crc ^= byte;
+        crc ^= (static_cast<unsigned char>(crc & 0xFF)) >> 4;
+        crc ^= (crc << 8) << 4;
+        crc ^= ((crc & 0xFF) << 4) << 1;
+    }
+    return static_cast<uint16_t>(crc);
+}
+
+void Window::displayFrame(const std::vector<uint8_t>& frame, const std::vector<QLineEdit*>& widgets) {
+    for (size_t i = 0; i < widgets.size(); ++i) {
+        if (widgets[i]) {
+            if (i < frame.size()) {
+                widgets[i]->setText(QString("%1").arg(frame[i], 2, 16, QChar('0')).toUpper());
+            } else {
+                widgets[i]->setText("--");
+            }
+        }
     }
 }

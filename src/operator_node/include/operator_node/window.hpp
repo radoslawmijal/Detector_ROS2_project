@@ -16,6 +16,7 @@ class QSpinBox;
 class QSlider;
 class QChartView;
 class QLineSeries;
+class QLineEdit;
 class QPushButton;
 
 
@@ -80,6 +81,21 @@ private slots:
     void onPanelToggleButtonClicked();
 
 private:
+    /**
+     * @brief Oblicza sumę kontrolną dla ramki danych (algorytm zaimplementowany w sterowniku).
+     * @param frame_part Wektor bajtów (nagłówek + dane), dla których obliczana jest suma.
+     * @return 16-bitowa suma kontrolna.
+     */
+    uint16_t calculateChecksum(const std::vector<uint8_t>& frame_part);
+
+    /**
+     * @brief Wyświetla bajty ramki w dedykowanych polach GUI.
+     * @param frame Wektor bajtów do wyświetlenia.
+     * @param widgets Wektor wskaźników na QLineEdit, w których dane zostaną pokazane.
+     */
+    void displayFrame(const std::vector<uint8_t>& frame, const std::vector<QLineEdit*>& widgets);
+
+private:
     /** @brief Wskaźnik na węzeł ROS2, używany do wysyłania komend i odbierania danych. */
     OperatorNode* operator_node_;
     /** @brief Wektor wskaźników na ramki (QFrame) reprezentujące wizualnie 12 kanałów detektora. */
@@ -110,6 +126,10 @@ private:
     std::vector<QPushButton*> channel_toggle_buttons_;
     /** @brief Wektor przycisków do przełączania widoczności wszystkich kanałów w danym panelu. */
     std::vector<QPushButton*> panel_toggle_buttons_;
+    /** @brief Widżety do wyświetlania bajtów wysłanej ramki. */
+    std::vector<QLineEdit*> sent_frame_widgets_;
+    /** @brief Widżety do wyświetlania bajtów odebranej ramki. */
+    std::vector<QLineEdit*> received_frame_widgets_;
     /** @brief Flaga logiczna wskazująca, czy aktualnie trwa nagrywanie danych z wykresu. */
     bool is_recording_;
     /** @brief Kontener przechowujący nagrane punkty danych (czas, wartość) dla każdego kanału przed zapisem do pliku. */
