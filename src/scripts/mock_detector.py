@@ -72,7 +72,7 @@ def send_measurement_frame(ser, adrr):
 def get_expected_incoming_data_length(command):
     """Zwraca oczekiwaną długość danych dla przychodzącej komendy."""
     # Komendy bez danych od klienta
-    if command in [0x53, 0x48, 0x4B]:
+    if command in [0x53, 0x48]:
         return 0
     # Komendy z 3 bajtami danych (nowa czułość)
     if command in [0x47]:
@@ -80,7 +80,8 @@ def get_expected_incoming_data_length(command):
     # Komendy z 8 bajtami danych
     if command in [0x50, 0x70, 0x55, 0x75]:
         return 8
-    # Nieznana komenda
+    if command in [0x4B]: # Domyślne parametry
+        return 8
     return -1
 
 ## @brief Główna funkcja programu.
@@ -157,6 +158,10 @@ def main():
                                 print(f"[DETEKTOR] -> Komenda SET PARAMS! (CRC OK) Dane: {payload}")
                                 # Odpowiadamy echem otrzymanych danych jako potwierdzenie
                                 send_response_frame(ser, request_adrr, 0x50, payload)
+                            elif cmd == 0x4B: # DEFAULT PARAMS
+                                print(f"[DETEKTOR] -> Komenda DEFAULT PARAMS! (CRC OK) Dane: {payload}")
+                                # Odpowiadamy echem otrzymanych danych jako potwierdzenie
+                                send_response_frame(ser, request_adrr, 0x4B, payload)
                         else:
                             print(f"[DETEKTOR] -> Błąd CRC! Odebrano: {hex(received_crc)}, Oczekiwano: {hex(calculated_crc)}")
                         

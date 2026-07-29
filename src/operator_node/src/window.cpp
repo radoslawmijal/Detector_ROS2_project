@@ -464,16 +464,18 @@ Window::Window(QWidget* parent)
         int checked_id = panel_selection_group_->checkedId();
         if (checked_id == -1) { status_label_->setText("Status: Wybierz panel docelowy."); return; }
         uint8_t address = static_cast<uint8_t>(checked_id);
-
+        
+        std::vector<uint8_t> data(8, 0x30); // 8 bajtów '0' jako placeholder
         // Wyświetl wysyłaną ramkę
         std::vector<uint8_t> frame_part = {0x3A, address, (uint8_t)0x4B};
+        frame_part.insert(frame_part.end(), data.begin(), data.end());
         uint16_t crc = calculateChecksum(frame_part);
         std::vector<uint8_t> full_frame = frame_part;
         full_frame.push_back(crc & 0xFF);
         full_frame.push_back((crc >> 8) & 0xFF);
         displayFrame(full_frame, sent_frame_widgets_);
         displayFrame({}, received_frame_widgets_);
-        operator_node_->sendCommand(0x4B, address);
+        operator_node_->sendCommand(0x4B, address, data);
     });
 
     connect(saveButton, &QPushButton::clicked, [this]() {
