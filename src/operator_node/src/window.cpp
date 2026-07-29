@@ -240,28 +240,47 @@ Window::Window(QWidget* parent)
 
     // --- Wizualizacja Ramek ---
     auto* frameVizGroup = new QGroupBox("Wizualizacja Ramek Komend");
-    auto* frameVizLayout = new QVBoxLayout(frameVizGroup);
+    auto* frameVizLayout = new QGridLayout(frameVizGroup);
+    frameVizLayout->setSpacing(5);
 
-    auto createFrameLine = [&](const QString& label, std::vector<QLineEdit*>& widgets_vec) {
-        auto* lineWidget = new QWidget();
-        auto* lineLayout = new QHBoxLayout(lineWidget);
-        lineLayout->setContentsMargins(0,0,0,0);
-        lineLayout->addWidget(new QLabel(label));
-        widgets_vec.resize(16); // Max 16 bajtów do wyświetlenia
-        for(int i = 0; i < 16; ++i) {
+    // Row 0: Section headers
+    frameVizLayout->addWidget(new QLabel("<b>Start</b>"), 0, 1, Qt::AlignCenter);
+    frameVizLayout->addWidget(new QLabel("<b>Adr</b>"), 0, 2, Qt::AlignCenter);
+    frameVizLayout->addWidget(new QLabel("<b>Cmd</b>"), 0, 3, Qt::AlignCenter);
+    auto* dataLabel = new QLabel("<b>Dane (do 8 bajtów)</b>");
+    dataLabel->setAlignment(Qt::AlignCenter);
+    frameVizLayout->addWidget(dataLabel, 0, 4, 1, 8, Qt::AlignCenter);
+    auto* crcLabel = new QLabel("<b>CRC (2 bajty)</b>");
+    crcLabel->setAlignment(Qt::AlignCenter);
+    frameVizLayout->addWidget(crcLabel, 0, 12, 1, 2, Qt::AlignCenter);
+
+    // Helper to create a row of QLineEdit widgets
+    auto createFrameWidgets = [&](std::vector<QLineEdit*>& widgets_vec) {
+        widgets_vec.resize(13);
+        for(int i = 0; i < 13; ++i) {
             widgets_vec[i] = new QLineEdit("--");
             widgets_vec[i]->setReadOnly(true);
             widgets_vec[i]->setFixedSize(35, 25);
             widgets_vec[i]->setAlignment(Qt::AlignCenter);
             widgets_vec[i]->setStyleSheet("background-color: #3a3a3a; border: 1px solid #555; font-family: 'monospace';");
-            lineLayout->addWidget(widgets_vec[i]);
         }
-        lineLayout->addStretch();
-        return lineWidget;
     };
 
-    frameVizLayout->addWidget(createFrameLine("Wysłana:  ", sent_frame_widgets_));
-    frameVizLayout->addWidget(createFrameLine("Odebrana:", received_frame_widgets_));
+    // Create widgets for sent and received frames
+    createFrameWidgets(sent_frame_widgets_);
+    createFrameWidgets(received_frame_widgets_);
+
+    // Row 1: Sent frame
+    frameVizLayout->addWidget(new QLabel("Wysłana:"), 1, 0, Qt::AlignRight);
+    for(int i = 0; i < 13; ++i) {
+        frameVizLayout->addWidget(sent_frame_widgets_[i], 1, i + 1);
+    }
+
+    // Row 2: Received frame
+    frameVizLayout->addWidget(new QLabel("Odebrana:"), 2, 0, Qt::AlignRight);
+    for(int i = 0; i < 13; ++i) {
+        frameVizLayout->addWidget(received_frame_widgets_[i], 2, i + 1);
+    }
     paramsLayout->addWidget(frameVizGroup);
 
 
