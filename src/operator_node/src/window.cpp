@@ -686,8 +686,6 @@ Window::Window(QWidget* parent)
     status_label_->setAlignment(Qt::AlignCenter);
     mainLayout->addWidget(status_label_);
 
-    // Ustaw styl globalny
-    setStyleSheet("QMainWindow { background-color: #222222; } QWidget { color: white; font-size: 15px; }");
 }
 
 Window::~Window()

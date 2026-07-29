@@ -147,13 +147,17 @@ Do wdrożenia produkcyjnego można użyć przygotowanego pliku `docker-compose.p
 
 1.  **Zbuduj obraz produkcyjny:**
     ```bash
-    # Upewnij się, że w Dockerfile jest zdefiniowany target 'prod'
-    docker compose -f docker/docker-compose.prod.yml build
+    docker compose -f docker/docker-compose.yml build
     ```
 
-2.  **Uruchom usługi:**
+2. **Nadaj uprawnienia Dockerowi na wyświetlanie okienka**
     ```bash
-    docker compose -f docker/docker-compose.prod.yml up
+    xhost +local:docker
+    ```
+
+3.  **Uruchom usługi:**
+    ```bash
+    docker compose -f docker/docker-compose.run.yml up
     ```
 
 ---
