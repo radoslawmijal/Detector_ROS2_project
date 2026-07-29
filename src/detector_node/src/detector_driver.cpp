@@ -215,8 +215,8 @@ switch (command) {
     case 0x5A: // Zapamiętanie 
     case 0x43: // Zerowanie wyjścia 
         return 0;
-    case 0x47: // Wzmocnienia 
-        return 1;
+    case 0x47: // Czułość
+        return 3;
     case 0x57: // Pomiar 
     case 0x50: // Parametry Grupa 1 (ustaw) 
     case 0x55: // Parametry Grupa 1 (odczyt) 
@@ -282,6 +282,12 @@ DetectorData DetectorDriver::parseFrame(std::vector<uint8_t>& buffer) {
         if (data_length == 1) {
             result.data_bytes.clear();
             result.data_bytes.push_back(buffer[3]); // Wartość jednobajtowa
+        } else if (data_length == 3) { // Nowa obsługa dla 3-bajtowej czułości
+            result.data_bytes.clear();
+            result.data_bytes.reserve(3);
+            result.data_bytes.push_back(buffer[3]);
+            result.data_bytes.push_back(buffer[4]);
+            result.data_bytes.push_back(buffer[5]);
         } else if (data_length % 2 == 0) {
             result.data_bytes.clear();
             result.data_bytes.reserve(data_length / 2);

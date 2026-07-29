@@ -74,9 +74,9 @@ def get_expected_incoming_data_length(command):
     # Komendy bez danych od klienta
     if command in [0x53, 0x48, 0x4B]:
         return 0
-    # Komendy z 1 bajtem danych
+    # Komendy z 3 bajtami danych (nowa czułość)
     if command in [0x47]:
-        return 1
+        return 3
     # Komendy z 8 bajtami danych
     if command in [0x50, 0x70, 0x55, 0x75]:
         return 8
@@ -145,6 +145,10 @@ def main():
                             elif cmd == 0x48: # STOP
                                 print("[DETEKTOR] -> Komenda STOP! (CRC OK)")
                                 is_running = False
+                            elif cmd == 0x47: # SET SENSITIVITY
+                                print(f"[DETEKTOR] -> Komenda SET SENSITIVITY! (CRC OK) Dane: {payload}")
+                                # Odpowiadamy echem otrzymanych danych jako potwierdzenie
+                                send_response_frame(ser, request_adrr, 0x47, payload)
                             elif cmd == 0x55: # GET PARAMS
                                 print("[DETEKTOR] -> Komenda GET PARAMS! (CRC OK)")
                                 example_params = [1, 2, 3, 4, 5, 6, 7, 8]

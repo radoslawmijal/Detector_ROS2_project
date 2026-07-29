@@ -14,7 +14,7 @@
 Window::Window(QWidget* parent)
     : QMainWindow(parent), operator_node_(nullptr), panel_selection_group_(nullptr),
       panel_selection_group_params_(nullptr), sensitivity_slider_(nullptr), sensitivity_label_(nullptr),
-      chart_view_(nullptr), time_counter_(0.0),
+      chart_view_(nullptr), time_counter_(0.0), group1_params_sum_(0),
       record_button_(nullptr),
       channel_toggle_buttons_(12, nullptr), panel_toggle_buttons_(3, nullptr), is_recording_(false), clear_button_(nullptr)
 {
@@ -201,6 +201,37 @@ Window::Window(QWidget* parent)
     QStringList group1_names = {"Załączenie", "Opóźnienie", "Pomiar", "Zwłoka"};
     paramsLayout->addWidget(createParamsGroup("Parametry Grupa 1", group1_names, params_group1_spinboxes_));
 
+    // Ustawienie domyślnych wartości i logiki dla grupy 1
+    if (params_group1_spinboxes_.size() == 4) {
+        params_group1_spinboxes_[0]->setValue(50);
+        params_group1_spinboxes_[1]->setValue(5);
+        params_group1_spinboxes_[2]->setValue(20);
+        params_group1_spinboxes_[3]->setValue(300);
+
+        // Inicjalizacja sumy kontrolnej
+        group1_params_sum_ = 50 + 5 + 20 + 300;
+
+        auto p1 = params_group1_spinboxes_[0];
+        auto p2 = params_group1_spinboxes_[1];
+        auto p3 = params_group1_spinboxes_[2];
+        auto p4 = params_group1_spinboxes_[3];
+
+        // Gdy zmienia się jeden z pierwszych 3 parametrów, aktualizuj czwarty, aby suma była stała
+        auto update_p4_on_dependency_change = [this, p1, p2, p3, p4]() {
+            int new_p4_value = group1_params_sum_ - (p1->value() + p2->value() + p3->value());
+            p4->setValue(new_p4_value);
+        };
+
+        connect(p1, QOverload<int>::of(&QSpinBox::valueChanged), this, update_p4_on_dependency_change);
+        connect(p2, QOverload<int>::of(&QSpinBox::valueChanged), this, update_p4_on_dependency_change);
+        connect(p3, QOverload<int>::of(&QSpinBox::valueChanged), this, update_p4_on_dependency_change);
+
+        // Gdy czwarty parametr jest zmieniany (przez użytkownika lub programowo), zaktualizuj sumę
+        connect(p4, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, p1, p2, p3, p4]() {
+            group1_params_sum_ = p1->value() + p2->value() + p3->value() + p4->value();
+        });
+    }
+
     QStringList group2_names = {"Opóźnienie pomiaru", "Odstęp", "Korekta", "Zwłoka"};
     paramsLayout->addWidget(createParamsGroup("Parametry Grupa 2", group2_names, params_group2_spinboxes_));
 
@@ -218,29 +249,46 @@ Window::Window(QWidget* parent)
     auto* sensitivityGroup = new QGroupBox("Czułość");
     auto* sensitivityLayout = new QHBoxLayout(sensitivityGroup);
     sensitivity_slider_ = new QSlider(Qt::Horizontal);
-    sensitivity_slider_->setRange(0, 100);
-    sensitivity_slider_->setValue(50);
-    sensitivity_label_ = new QLabel("50 %");
+    sensitivity_slider_->setRange(0, 5); // 6 kroków (0-5)
+    sensitivity_slider_->setSingleStep(1);
+    sensitivity_slider_->setPageStep(1);
+    sensitivity_slider_->setTickPosition(QSlider::TicksBelow);
+    sensitivity_slider_->setTickInterval(1);
+    sensitivity_slider_->setValue(3); // Domyślnie 60%
+    sensitivity_label_ = new QLabel("60 %");
     sensitivity_label_->setMinimumWidth(45);
     connect(sensitivity_slider_, &QSlider::valueChanged, this, [this](int value){
-        sensitivity_label_->setText(QString("%1 %").arg(value));
+        // Mapowanie wartości suwaka (0-5) na procenty (0-100)
+        sensitivity_label_->setText(QString("%1 %").arg(value * 20));
     });
     auto* setSensitivityButton = new QPushButton("Ustaw");
     sensitivityLayout->addWidget(sensitivity_slider_);
     sensitivityLayout->addWidget(sensitivity_label_);
     sensitivityLayout->addWidget(setSensitivityButton);
     paramsLayout->addWidget(sensitivityGroup);
-
+ 
     connect(setSensitivityButton, &QPushButton::clicked, [this](){
         if (!operator_node_) return;
         int checked_id = panel_selection_group_->checkedId();
         if (checked_id == -1) { status_label_->setText("Status: Wybierz panel docelowy."); return; }
         uint8_t address = static_cast<uint8_t>(checked_id);
-
-        int slider_value = sensitivity_slider_->value();
-        uint8_t device_value = static_cast<uint8_t>(round(slider_value * 255.0 / 100.0));
-        std::vector<uint8_t> data_sens = {device_value};
-
+ 
+        int slider_value = sensitivity_slider_->value(); // Wartość 0-5
+        
+        // Mapowanie indeksu suwaka na 3-bajtowy payload
+        const std::vector<std::vector<uint8_t>> sensitivity_map = {
+            {0xFF, 0x8A, 0x01}, // 0%
+            {0xCC, 0xBA, 0x07}, // 20%
+            {0x99, 0xEA, 0x0D}, // 40%
+            {0x66, 0x1A, 0x13}, // 60%
+            {0x33, 0x4A, 0x19}, // 80%
+            {0x00, 0x7A, 0x1F}  // 100%
+        };
+        
+        if (slider_value < 0 || slider_value >= static_cast<int>(sensitivity_map.size())) return;
+ 
+        std::vector<uint8_t> data_sens = sensitivity_map[slider_value];
+ 
         std::vector<uint8_t> frame_part = {0x3A, address, (uint8_t)0x47};
         frame_part.insert(frame_part.end(), data_sens.begin(), data_sens.end());
         uint16_t crc = calculateChecksum(frame_part);
@@ -249,7 +297,7 @@ Window::Window(QWidget* parent)
         full_frame.push_back((crc >> 8) & 0xFF);
         displayFrame(full_frame, sent_frame_widgets_);
         displayFrame({}, received_frame_widgets_);
-
+ 
         operator_node_->sendCommand(0x47, address, data_sens);
     });
 
@@ -438,9 +486,8 @@ Window::Window(QWidget* parent)
         for (QSpinBox* spinbox : params_group2_spinboxes_) { group2.append(spinbox->value()); }
         params["grupa1"] = group1;
         params["grupa2"] = group2;
-        int slider_value = sensitivity_slider_->value();
-        int device_value = static_cast<int>(round(slider_value * 255.0 / 100.0));
-        params["czulosc"] = device_value;
+        // Zapisz bezpośrednio indeks suwaka (0-5)
+        params["czulosc"] = sensitivity_slider_->value();
 
         QJsonDocument saveDoc(params);
         QFile saveFile(fileName);
@@ -480,9 +527,8 @@ Window::Window(QWidget* parent)
             }
         }
         if (params.contains("czulosc") && params["czulosc"].isDouble()) {
-            int device_value = params["czulosc"].toInt();
-            int slider_value = static_cast<int>(round(device_value * 100.0 / 255.0));
-            sensitivity_slider_->setValue(slider_value);
+            // Wczytaj bezpośrednio indeks suwaka (0-5)
+            sensitivity_slider_->setValue(params["czulosc"].toInt());
         }
         status_label_->setText("Status: Parametry wczytano z pliku.");
     });
@@ -719,11 +765,29 @@ void Window::onCommandResponseReceived(const detector_interface::msg::Frame& res
                 QString("Ustawiono parametry grupy 2 dla panelu %1.").arg(response_frame.adrr);
         }
     } else if (cmd == 0x47) { // Potwierdzenie ustawienia czułości
-        if (!response_frame.data_bytes.empty()) {
-            uint8_t device_value = static_cast<uint8_t>(response_frame.data_bytes[0]);
-            int slider_value = static_cast<int>(round(device_value * 100.0 / 255.0));
-            sensitivity_slider_->setValue(slider_value);
-            status_msg = QString("Ustawiono czułość dla panelu %1.").arg(response_frame.adrr);
+        if (response_frame.data_bytes.size() >= 3) {
+            const std::vector<std::vector<uint8_t>> sensitivity_map = {
+                {0xFF, 0x8A, 0x01}, {0xCC, 0xBA, 0x07}, {0x99, 0xEA, 0x0D},
+                {0x66, 0x1A, 0x13}, {0x33, 0x4A, 0x19}, {0x00, 0x7A, 0x1F}
+            };
+            std::vector<uint8_t> received_bytes;
+            received_bytes.push_back(static_cast<uint8_t>(response_frame.data_bytes[0]));
+            received_bytes.push_back(static_cast<uint8_t>(response_frame.data_bytes[1]));
+            received_bytes.push_back(static_cast<uint8_t>(response_frame.data_bytes[2]));
+
+            bool found = false;
+            for(size_t i = 0; i < sensitivity_map.size(); ++i) {
+                if (sensitivity_map[i] == received_bytes) {
+                    sensitivity_slider_->setValue(i);
+                    found = true;
+                    break;
+                }
+            }
+            if (found) {
+                status_msg = QString("Ustawiono czułość dla panelu %1.").arg(response_frame.adrr);
+            } else {
+                status_msg = QString("Otrzymano nieznaną odpowiedź czułości dla panelu %1.").arg(response_frame.adrr);
+            }
         }
     } else if (cmd == 0x4B) {
         status_msg = QString("Ustawiono domyślne parametry dla panelu %1.").arg(response_frame.adrr);
