@@ -7,7 +7,7 @@ x-ros-service: &ros-service
   privileged: true
   # Mapowanie workspace, aby mieć dostęp do skompilowanych plików w /install
   volumes:
-    - .:/workspaces/ros2_ws:ro # ro - read-only
+    - ..:/workspaces/ros2_ws:ro # ro - read-only
 
 services:
   detector_node:
@@ -19,11 +19,17 @@ services:
         ros2 launch detector_node detector.launch.py
       "
 
-  realtime_checker:
+  operator_node:
     <<: *ros-service # Użyj szablonu
+    environment:
+      - DISPLAY=${DISPLAY}
+      - QT_X11_NO_MITSHM=1
+    volumes:
+      - ..:/workspaces/ros2_ws:ro
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
     command: >
       bash -c "
         source /opt/ros/jazzy/setup.bash &&
         source /workspaces/ros2_ws/install/setup.bash &&
-        ros2 run detector_node realtime_checker
+        ros2 run operator_node operator_node
       "
