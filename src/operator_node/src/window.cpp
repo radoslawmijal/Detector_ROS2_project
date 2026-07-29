@@ -644,25 +644,30 @@ Window::Window(QWidget* parent)
     });
 
     // =================== Zakładka 4: Notatki ===================
+    // Zakładka Notatki
     auto* notesTab = new QWidget();
     auto* notesLayout = new QVBoxLayout(notesTab);
     tabWidget->addTab(notesTab, "Notatki");
 
+    // Miejsce na tekst
     auto* notesTextEdit = new QTextEdit();
     notesTextEdit->setPlaceholderText("Wpisz swoje uwagi lub komentarze dotyczące zapisu danych...");
     notesLayout->addWidget(notesTextEdit);
 
+    // Deklaracja guzików
     auto* notesButtonsWidget = new QWidget();
     auto* notesButtonsLayout = new QHBoxLayout(notesButtonsWidget);
     auto* saveNotesButton = new QPushButton("Zapisz uwagi do pliku .txt");
     auto* clearNotesButton = new QPushButton("Wyczyść pole");
 
+    // Przypisanie layoutów
     notesButtonsLayout->addStretch();
     notesButtonsLayout->addWidget(saveNotesButton);
     notesButtonsLayout->addWidget(clearNotesButton);
     notesButtonsLayout->addStretch();
     notesLayout->addWidget(notesButtonsWidget);
 
+    // Połączenie przycisków
     connect(saveNotesButton, &QPushButton::clicked, [this, notesTextEdit]() {
         QString fileName = QFileDialog::getSaveFileName(this, "Zapisz uwagi", "", "Pliki tekstowe (*.txt);;Wszystkie pliki (*)");
         if (fileName.isEmpty()) { status_label_->setText("Status: Zapis uwag anulowany."); return; }
