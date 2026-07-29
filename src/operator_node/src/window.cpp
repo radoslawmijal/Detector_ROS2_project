@@ -190,7 +190,7 @@ Window::Window(QWidget* parent)
             auto* label = new QLabel(param_names[i] + ":");
             auto* spinBox = new QSpinBox();
             spinBox->setRange(0, 65535);
-            spinBox->setSingleStep(100);
+            spinBox->setSingleStep(1);
             spinboxes_vec[i] = spinBox;
             gridLayout->addWidget(label, i, 0);
             gridLayout->addWidget(spinBox, i, 1);
@@ -204,18 +204,54 @@ Window::Window(QWidget* parent)
     QStringList group2_names = {"Opóźnienie pomiaru", "Odstęp", "Korekta", "Zwłoka"};
     paramsLayout->addWidget(createParamsGroup("Parametry Grupa 2", group2_names, params_group2_spinboxes_));
 
+    // Ustawienie domyślnych wartości i zablokowanie ostatniego parametru dla grupy 2
+    if (params_group2_spinboxes_.size() == 4) {
+        params_group2_spinboxes_[0]->setValue(5);
+        params_group2_spinboxes_[1]->setValue(5);
+        params_group2_spinboxes_[2]->setValue(1);
+        params_group2_spinboxes_[3]->setValue(1);
+        params_group2_spinboxes_[3]->setEnabled(false);
+        params_group2_spinboxes_[3]->setStyleSheet("background-color: #404040; color: #888;");
+    }
+
     // Sekcja Czułości
     auto* sensitivityGroup = new QGroupBox("Czułość");
     auto* sensitivityLayout = new QHBoxLayout(sensitivityGroup);
     sensitivity_slider_ = new QSlider(Qt::Horizontal);
-    sensitivity_slider_->setRange(0, 255);
-    sensitivity_slider_->setValue(128);
-    sensitivity_label_ = new QLabel("128");
-    sensitivity_label_->setMinimumWidth(30);
-    connect(sensitivity_slider_, &QSlider::valueChanged, sensitivity_label_, QOverload<int>::of(&QLabel::setNum));
+    sensitivity_slider_->setRange(0, 100);
+    sensitivity_slider_->setValue(50);
+    sensitivity_label_ = new QLabel("50 %");
+    sensitivity_label_->setMinimumWidth(45);
+    connect(sensitivity_slider_, &QSlider::valueChanged, this, [this](int value){
+        sensitivity_label_->setText(QString("%1 %").arg(value));
+    });
+    auto* setSensitivityButton = new QPushButton("Ustaw");
     sensitivityLayout->addWidget(sensitivity_slider_);
     sensitivityLayout->addWidget(sensitivity_label_);
+    sensitivityLayout->addWidget(setSensitivityButton);
     paramsLayout->addWidget(sensitivityGroup);
+
+    connect(setSensitivityButton, &QPushButton::clicked, [this](){
+        if (!operator_node_) return;
+        int checked_id = panel_selection_group_->checkedId();
+        if (checked_id == -1) { status_label_->setText("Status: Wybierz panel docelowy."); return; }
+        uint8_t address = static_cast<uint8_t>(checked_id);
+
+        int slider_value = sensitivity_slider_->value();
+        uint8_t device_value = static_cast<uint8_t>(round(slider_value * 255.0 / 100.0));
+        std::vector<uint8_t> data_sens = {device_value};
+
+        std::vector<uint8_t> frame_part = {0x3A, address, (uint8_t)0x47};
+        frame_part.insert(frame_part.end(), data_sens.begin(), data_sens.end());
+        uint16_t crc = calculateChecksum(frame_part);
+        std::vector<uint8_t> full_frame = frame_part;
+        full_frame.push_back(crc & 0xFF);
+        full_frame.push_back((crc >> 8) & 0xFF);
+        displayFrame(full_frame, sent_frame_widgets_);
+        displayFrame({}, received_frame_widgets_);
+
+        operator_node_->sendCommand(0x47, address, data_sens);
+    });
 
     paramsLayout->addStretch();
 
@@ -224,14 +260,16 @@ Window::Window(QWidget* parent)
     auto* paramsCommandLayout = new QHBoxLayout(paramsCommandWidget);
     auto* readGroup1Button = new QPushButton("Odczytaj Gr. 1");
     auto* readGroup2Button = new QPushButton("Odczytaj Gr. 2");
-    auto* writeButton = new QPushButton("Ustaw");
+    auto* writeGroup1Button = new QPushButton("Ustaw Gr. 1");
+    auto* writeGroup2Button = new QPushButton("Ustaw Gr. 2");
     auto* defaultsButton = new QPushButton("Ustaw domyślne");
     auto* saveButton = new QPushButton("Zapisz do pliku");
     auto* loadButton = new QPushButton("Wczytaj z pliku");
     paramsCommandLayout->addStretch();
     paramsCommandLayout->addWidget(readGroup1Button);
     paramsCommandLayout->addWidget(readGroup2Button);
-    paramsCommandLayout->addWidget(writeButton);
+    paramsCommandLayout->addWidget(writeGroup1Button);
+    paramsCommandLayout->addWidget(writeGroup2Button);
     paramsCommandLayout->addWidget(defaultsButton);
     paramsCommandLayout->addStretch();
     paramsCommandLayout->addWidget(loadButton);
@@ -243,7 +281,7 @@ Window::Window(QWidget* parent)
     auto* frameVizLayout = new QGridLayout(frameVizGroup);
     frameVizLayout->setSpacing(5);
 
-    // Row 0: Section headers
+    // Nagłówki ramki
     frameVizLayout->addWidget(new QLabel("<b>Start</b>"), 0, 1, Qt::AlignCenter);
     frameVizLayout->addWidget(new QLabel("<b>Adr</b>"), 0, 2, Qt::AlignCenter);
     frameVizLayout->addWidget(new QLabel("<b>Cmd</b>"), 0, 3, Qt::AlignCenter);
@@ -254,7 +292,7 @@ Window::Window(QWidget* parent)
     crcLabel->setAlignment(Qt::AlignCenter);
     frameVizLayout->addWidget(crcLabel, 0, 12, 1, 2, Qt::AlignCenter);
 
-    // Helper to create a row of QLineEdit widgets
+    // Tworzenie miejsc na bajty
     auto createFrameWidgets = [&](std::vector<QLineEdit*>& widgets_vec) {
         widgets_vec.resize(13);
         for(int i = 0; i < 13; ++i) {
@@ -266,17 +304,17 @@ Window::Window(QWidget* parent)
         }
     };
 
-    // Create widgets for sent and received frames
+    // Paski na bajty
     createFrameWidgets(sent_frame_widgets_);
     createFrameWidgets(received_frame_widgets_);
 
-    // Row 1: Sent frame
+    // Wysłana ramka
     frameVizLayout->addWidget(new QLabel("Wysłana:"), 1, 0, Qt::AlignRight);
     for(int i = 0; i < 13; ++i) {
         frameVizLayout->addWidget(sent_frame_widgets_[i], 1, i + 1);
     }
 
-    // Row 2: Received frame
+    // Odebrana ramka
     frameVizLayout->addWidget(new QLabel("Odebrana:"), 2, 0, Qt::AlignRight);
     for(int i = 0; i < 13; ++i) {
         frameVizLayout->addWidget(received_frame_widgets_[i], 2, i + 1);
@@ -331,15 +369,15 @@ Window::Window(QWidget* parent)
         operator_node_->sendCommand(0x75, address, data); // Odczyt grupy 2
     });
 
-    connect(writeButton, &QPushButton::clicked, [this]() {
+    connect(writeGroup1Button, &QPushButton::clicked, [this]() {
         if (!operator_node_) return;
         int checked_id = panel_selection_group_->checkedId();
         if (checked_id == -1) { status_label_->setText("Status: Wybierz panel docelowy."); return; }
         uint8_t address = static_cast<uint8_t>(checked_id);
 
-        std::vector<uint8_t> data1, data2;
+        std::vector<uint8_t> data1;
         for(QSpinBox* spinbox : params_group1_spinboxes_) { uint16_t val = spinbox->value(); data1.push_back(val & 0xFF); data1.push_back((val >> 8) & 0xFF); }
-        
+
         // Wyświetl i wyślij komendę dla grupy 1
         std::vector<uint8_t> frame_part1 = {0x3A, address, (uint8_t)0x50};
         frame_part1.insert(frame_part1.end(), data1.begin(), data1.end());
@@ -350,28 +388,27 @@ Window::Window(QWidget* parent)
         displayFrame(full_frame1, sent_frame_widgets_);
         displayFrame({}, received_frame_widgets_);
         operator_node_->sendCommand(0x50, address, data1); // Ustaw grupę 1
+    });
 
+    connect(writeGroup2Button, &QPushButton::clicked, [this]() {
+        if (!operator_node_) return;
+        int checked_id = panel_selection_group_->checkedId();
+        if (checked_id == -1) { status_label_->setText("Status: Wybierz panel docelowy."); return; }
+        uint8_t address = static_cast<uint8_t>(checked_id);
+
+        std::vector<uint8_t> data2;
         for(QSpinBox* spinbox : params_group2_spinboxes_) { uint16_t val = spinbox->value(); data2.push_back(val & 0xFF); data2.push_back((val >> 8) & 0xFF); }
-        // Wyświetl i wyślij komendę dla grupy 2 (z małym opóźnieniem dla wizualizacji)
-        QTimer::singleShot(100, this, [=](){
-            std::vector<uint8_t> frame_part2 = {0x3A, address, (uint8_t)0x70};
-            frame_part2.insert(frame_part2.end(), data2.begin(), data2.end());
-            uint16_t crc2 = calculateChecksum(frame_part2);
-            std::vector<uint8_t> full_frame2 = frame_part2;
-            full_frame2.push_back(crc2 & 0xFF);
-            full_frame2.push_back((crc2 >> 8) & 0xFF);
-            displayFrame(full_frame2, sent_frame_widgets_);
-            displayFrame({}, received_frame_widgets_);
-        });
+        
+        // Wyświetl i wyślij komendę dla grupy 2
+        std::vector<uint8_t> frame_part2 = {0x3A, address, (uint8_t)0x70};
+        frame_part2.insert(frame_part2.end(), data2.begin(), data2.end());
+        uint16_t crc2 = calculateChecksum(frame_part2);
+        std::vector<uint8_t> full_frame2 = frame_part2;
+        full_frame2.push_back(crc2 & 0xFF);
+        full_frame2.push_back((crc2 >> 8) & 0xFF);
+        displayFrame(full_frame2, sent_frame_widgets_);
+        displayFrame({}, received_frame_widgets_);
         operator_node_->sendCommand(0x70, address, data2); // Ustaw grupę 2
-
-        // Ustaw czułość
-        std::vector<uint8_t> data_sens = {static_cast<uint8_t>(sensitivity_slider_->value())};
-        QTimer::singleShot(200, this, [=](){
-            // Wyświetl ramkę dla czułości
-            // ... (analogicznie jak wyżej, jeśli potrzebne)
-        });
-        operator_node_->sendCommand(0x47, address, data_sens);
     });
 
     connect(defaultsButton, &QPushButton::clicked, [this]() {
@@ -401,7 +438,9 @@ Window::Window(QWidget* parent)
         for (QSpinBox* spinbox : params_group2_spinboxes_) { group2.append(spinbox->value()); }
         params["grupa1"] = group1;
         params["grupa2"] = group2;
-        params["czulosc"] = sensitivity_slider_->value();
+        int slider_value = sensitivity_slider_->value();
+        int device_value = static_cast<int>(round(slider_value * 255.0 / 100.0));
+        params["czulosc"] = device_value;
 
         QJsonDocument saveDoc(params);
         QFile saveFile(fileName);
@@ -440,7 +479,11 @@ Window::Window(QWidget* parent)
                 params_group2_spinboxes_[i]->setValue(group2[i].toInt());
             }
         }
-        if (params.contains("czulosc") && params["czulosc"].isDouble()) { sensitivity_slider_->setValue(params["czulosc"].toInt()); }
+        if (params.contains("czulosc") && params["czulosc"].isDouble()) {
+            int device_value = params["czulosc"].toInt();
+            int slider_value = static_cast<int>(round(device_value * 100.0 / 255.0));
+            sensitivity_slider_->setValue(slider_value);
+        }
         status_label_->setText("Status: Parametry wczytano z pliku.");
     });
     
@@ -677,8 +720,9 @@ void Window::onCommandResponseReceived(const detector_interface::msg::Frame& res
         }
     } else if (cmd == 0x47) { // Potwierdzenie ustawienia czułości
         if (!response_frame.data_bytes.empty()) {
-            // Wartość czułości jest 8-bitowa, ale przychodzi jako uint16_t w wektorze.
-            sensitivity_slider_->setValue(static_cast<uint8_t>(response_frame.data_bytes[0]));
+            uint8_t device_value = static_cast<uint8_t>(response_frame.data_bytes[0]);
+            int slider_value = static_cast<int>(round(device_value * 100.0 / 255.0));
+            sensitivity_slider_->setValue(slider_value);
             status_msg = QString("Ustawiono czułość dla panelu %1.").arg(response_frame.adrr);
         }
     } else if (cmd == 0x4B) {
