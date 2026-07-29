@@ -7,7 +7,8 @@ Projekt ten jest systemem opartym na ROS2 (dystrybucja Jazzy), przeznaczonym do 
 2. Struktura Ramki Komunikacyjnej
 3. Uruchomienie (Lokalne)
 4. Uruchomienie (Docker)
-5. Zrzuty Ekranu Aplikacji
+5. Dokumentacja
+6. Zrzuty Ekranu Aplikacji
 
 ---
 
@@ -130,9 +131,6 @@ Komunikacja z urządzeniem odbywa się za pomocą ramek o zdefiniowanej struktur
 3.  VS Code automatycznie wykryje plik `.devcontainer/devcontainer.json`. Kliknij powiadomienie "Reopen in Container".
 4.  Po zbudowaniu kontenera i zainstalowaniu zależności, otwórz terminal w VS Code i postępuj zgodnie z krokami 4-7 z sekcji Uruchomienie (Lokalne). Wszystkie komendy wykonujesz wewnątrz kontenera.
 
-### Kroki (Środowisko produkcyjne - przykład)
-
-**Uwaga:** Poniższe instrukcje dotyczą przykładowego wdrożenia. W Twoim projekcie plik `docker-compose.prod.yml` nie istnieje, a konfiguracja deweloperska znajduje się w `.devcontainer/docker-compose.yml`.
 
 #### Aktualizacja środowiska
 
@@ -150,7 +148,7 @@ Do wdrożenia produkcyjnego można użyć przygotowanego pliku `docker-compose.p
     docker compose -f docker/docker-compose.yml build
     ```
 
-2. **Nadaj uprawnienia Dockerowi na wyświetlanie okienka**
+2. **Nadaj uprawnienia Dockerowi na wyświetlanie okienka graficznego**
     ```bash
     xhost +local:docker
     ```
@@ -159,6 +157,20 @@ Do wdrożenia produkcyjnego można użyć przygotowanego pliku `docker-compose.p
     ```bash
     docker compose -f docker/docker-compose.run.yml up
     ```
+
+---
+
+## Dokumentacja
+
+Pełna dokumentacja kodu źródłowego, wygenerowana za pomocą Doxygen, jest dostępna online. Dokumentacja może być automatycznie budowana i publikowana, na przykład przy użyciu GitHub Pages.
+
+**[Przejdź do dokumentacji](https://radekmijal.github.io/Detectro_ROS2_project/)**
+
+Aby wygenerować dokumentację lokalnie, upewnij się, że masz zainstalowany Doxygen, a następnie wykonaj w głównym katalogu projektu (`ros2_ws`):
+```bash
+doxygen Doxyfile
+```
+Wygenerowana dokumentacja znajdzie się w katalogu `doc/html/`.
 
 ---
 

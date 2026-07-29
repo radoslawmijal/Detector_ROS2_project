@@ -5,10 +5,20 @@
 build/
 install/
 log/
+save_testing/
+doc/
+.vscode/
+Doxyfile
+
+# Ignore generated docs
+*.dox
+*.wikidoc
 
 ### C++ ###
 # Prerequisites
 *.d
+# Doxygen generated documentation
+doc/html/
 
 # Compiled Object files
 *.slo
