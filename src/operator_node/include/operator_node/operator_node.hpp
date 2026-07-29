@@ -1,3 +1,7 @@
+/**
+ * @file operator_node.hpp
+ * @brief Definicja klasy OperatorNode, która odpowiada za wizualizację oraz komunikacje danych.
+ */
 #ifndef OPERATOR_NODE_HPP
 #define OPERATOR_NODE_HPP
 

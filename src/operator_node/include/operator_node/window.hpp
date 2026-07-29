@@ -1,3 +1,7 @@
+/**
+ * @file window.hpp
+ * @brief Definicja klasy Window, która wizualizuje dane w okienku za pomocą biblioteki Qt. 
+ */
 #ifndef WINDOW_HPP
 #define WINDOW_HPP
 

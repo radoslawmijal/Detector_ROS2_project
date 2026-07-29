@@ -103,6 +103,8 @@ Komunikacja z urządzeniem odbywa się za pomocą ramek o zdefiniowanej struktur
     ```bash
     source install/setup.bash
     ros2 launch detector_node detector_node.launch.py
+    #LUB 
+    ros2 run detector_node detector_node
     ```
 
 6.  **Uruchom węzeł operatora (GUI):**

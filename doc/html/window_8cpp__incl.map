@@ -1,6 +1,6 @@
 <map id="window.cpp" name="window.cpp">
 <area shape="rect" id="Node000001" title=" " alt="" coords="1172,5,1271,31"/>
-<area shape="rect" id="Node000002" href="$window_8hpp.html" title=" " alt="" coords="421,79,619,104"/>
+<area shape="rect" id="Node000002" href="$window_8hpp.html" title="Definicja klasy Window, która wizualizuje dane w okienku za pomocą biblioteki Qt." alt="" coords="421,79,619,104"/>
 <area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1172,27,633,81,632,76,1172,22"/>
 <area shape="rect" id="Node000013" title=" " alt="" coords="643,79,733,104"/>
 <area shape="poly" id="edge13_Node000001_Node000013" title=" " alt="" coords="1172,27,985,48,747,81,747,81,746,76,746,76,985,43,1172,22"/>
@@ -26,7 +26,7 @@
 <area shape="poly" id="edge23_Node000001_Node000023" title=" " alt="" coords="1271,19,1591,38,1813,55,2043,76,2043,81,1813,60,1591,44,1271,24"/>
 <area shape="rect" id="Node000003" title=" " alt="" coords="5,240,147,280"/>
 <area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="422,101,342,108,260,119,188,134,159,144,139,154,122,170,107,188,88,228,83,226,103,186,118,166,136,150,157,139,186,129,259,114,342,103,421,96"/>
-<area shape="rect" id="Node000004" href="$operator__node_8hpp.html" title=" " alt="" coords="150,152,325,192"/>
+<area shape="rect" id="Node000004" href="$operator__node_8hpp.html" title="Definicja klasy OperatorNode, która odpowiada za wizualizację oraz komunikacje danych." alt="" coords="150,152,325,192"/>
 <area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="480,107,319,151,318,146,478,101"/>
 <area shape="rect" id="Node000008" title=" " alt="" coords="349,159,465,185"/>
 <area shape="poly" id="edge8_Node000002_Node000008" title=" " alt="" coords="505,106,436,154,433,149,502,102"/>
