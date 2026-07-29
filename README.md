@@ -162,10 +162,6 @@ Do wdrożenia produkcyjnego można użyć przygotowanego pliku `docker-compose.p
 
 ## Dokumentacja
 
-Pełna dokumentacja kodu źródłowego, wygenerowana za pomocą Doxygen, jest dostępna online. Dokumentacja może być automatycznie budowana i publikowana, na przykład przy użyciu GitHub Pages.
-
-**[Przejdź do dokumentacji](https://radekmijal.github.io/Detectro_ROS2_project/)**
-
 Aby wygenerować dokumentację lokalnie, upewnij się, że masz zainstalowany Doxygen, a następnie wykonaj w głównym katalogu projektu (`ros2_ws`):
 ```bash
 doxygen Doxyfile
