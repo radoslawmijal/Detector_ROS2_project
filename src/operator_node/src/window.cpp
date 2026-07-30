@@ -557,7 +557,7 @@ Window::Window(QWidget* parent)
     // Oś Y (wartość)
     auto* axisY = new QValueAxis();
     axisY->setTitleText("Wartość");
-    axisY->setRange(0, 2500);
+    axisY->setRange(0, 4095);
     chart->addAxis(axisY, Qt::AlignLeft);
 
     // Utworzenie serii danych (12 kanałów)
@@ -714,8 +714,8 @@ void Window::onFrameReceived(const detector_interface::msg::Frame& frame) {
         int panel_idx = base_panel_index + i;
         if (panel_idx >= static_cast<int>(panels_.size()) || panels_[panel_idx] == nullptr) continue;
 
-        double value = std::min(static_cast<double>(frame.data_bytes[i]), 2000.0);
-        int hue = 120 - static_cast<int>((value / 2000.0) * 120.0);
+        double value = std::min(static_cast<double>(frame.data_bytes[i]), 4095.0);
+        int hue = 120 - static_cast<int>((value / 4095.0) * 120.0);
         QColor color = QColor::fromHsv(hue, 255, 220);
         panels_[panel_idx]->setStyleSheet(QString("background-color: %1; border-radius: 5px;").arg(color.name()));
     }
