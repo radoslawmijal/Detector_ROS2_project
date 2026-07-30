@@ -275,19 +275,19 @@ Window::Window(QWidget* parent)
  
         int slider_value = sensitivity_slider_->value(); // Wartość 0-5
         
-        // Mapowanie indeksu suwaka na 3-bajtowy payload
-        const std::vector<std::vector<uint8_t>> sensitivity_map = {
-            {0xFF, 0x8A, 0x01}, // 0%
-            {0xCC, 0xBA, 0x07}, // 20%
-            {0x99, 0xEA, 0x0D}, // 40%
-            {0x66, 0x1A, 0x13}, // 60%
-            {0x33, 0x4A, 0x19}, // 80%
-            {0x00, 0x7A, 0x1F}  // 100%
+        // Mapowanie indeksu suwaka na 1-bajtowy payload
+        const std::vector<uint8_t> sensitivity_values = {
+            0xFF, // 0%
+            0xCC, // 20%
+            0x99, // 40%
+            0x66, // 60%
+            0x33, // 80%
+            0x00  // 100%
         };
         
-        if (slider_value < 0 || slider_value >= static_cast<int>(sensitivity_map.size())) return;
+        if (slider_value < 0 || slider_value >= static_cast<int>(sensitivity_values.size())) return;
  
-        std::vector<uint8_t> data_sens = sensitivity_map[slider_value];
+        std::vector<uint8_t> data_sens = {sensitivity_values[slider_value]};
  
         std::vector<uint8_t> frame_part = {0x3A, address, (uint8_t)0x47};
         frame_part.insert(frame_part.end(), data_sens.begin(), data_sens.end());
@@ -804,13 +804,14 @@ void Window::onCommandResponseReceived(const detector_interface::msg::Frame& res
         }
     } else if (cmd == 0x47) { // Potwierdzenie ustawienia czułości
         if (response_frame.data_bytes.size() >= 1) {
-            const std::vector<uint8_t> sensitivity_map = {0xFF, 0xCC, 0x99, 0x66, 0x33, 0x00};
-            std::vector<uint8_t> received_bytes;
-            received_bytes.push_back(static_cast<uint8_t>(response_frame.data_bytes[0]));
+            const std::vector<uint8_t> sensitivity_values = {
+                0xFF, 0xCC, 0x99, 0x66, 0x33, 0x00
+            };
+            uint8_t received_byte = static_cast<uint8_t>(response_frame.data_bytes[0]);
 
             bool found = false;
-            for(size_t i = 0; i < sensitivity_map.size(); ++i) {
-                if (sensitivity_map[i] == received_bytes) {
+            for(size_t i = 0; i < sensitivity_values.size(); ++i) {
+                if (sensitivity_values[i] == received_byte) {
                     sensitivity_slider_->setValue(i);
                     found = true;
                     break;
@@ -819,7 +820,7 @@ void Window::onCommandResponseReceived(const detector_interface::msg::Frame& res
             if (found) {
                 status_msg = QString("Ustawiono czułość dla panelu %1.").arg(response_frame.adrr);
             } else {
-                status_msg = QString("Otrzymano nieznaną odpowiedź czułości dla panelu %1.").arg(response_frame.adrr);
+                status_msg = QString("Otrzymano nieznaną odpowiedź czułości (%1) dla panelu %2.").arg(received_byte).arg(response_frame.adrr);
             }
         }
     } else if (cmd == 0x4B) {
