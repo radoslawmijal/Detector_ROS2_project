@@ -216,7 +216,7 @@ switch (command) {
     case 0x43: // Zerowanie wyjścia 
         return 0;
     case 0x47: // Czułość
-        return 3;
+        return 1;
     case 0x57: // Pomiar 
     case 0x50: // Parametry Grupa 1 (ustaw) 
     case 0x55: // Parametry Grupa 1 (odczyt) 

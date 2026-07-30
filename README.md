@@ -115,6 +115,9 @@ Komunikacja z urządzeniem odbywa się za pomocą ramek o zdefiniowanej struktur
     ros2 run operator_node operator_node
     ```
 
+Różnica między `ros2 run` a `ros2 launch`, to możliwość wyboru parametrów, takich jak baudrate, port oraz wersje programu dla RPi lub na laptopa. 
+Aby to zrobić, należy zmodyfikować plik `detector.launch.py` i wybrać odpowiednie parametry.
+
 ---
 
 ## Uruchomienie (Docker)

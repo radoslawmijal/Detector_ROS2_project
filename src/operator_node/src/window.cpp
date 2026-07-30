@@ -803,15 +803,10 @@ void Window::onCommandResponseReceived(const detector_interface::msg::Frame& res
                 QString("Ustawiono parametry grupy 2 dla panelu %1.").arg(response_frame.adrr);
         }
     } else if (cmd == 0x47) { // Potwierdzenie ustawienia czułości
-        if (response_frame.data_bytes.size() >= 3) {
-            const std::vector<std::vector<uint8_t>> sensitivity_map = {
-                {0xFF, 0x8A, 0x01}, {0xCC, 0xBA, 0x07}, {0x99, 0xEA, 0x0D},
-                {0x66, 0x1A, 0x13}, {0x33, 0x4A, 0x19}, {0x00, 0x7A, 0x1F}
-            };
+        if (response_frame.data_bytes.size() >= 1) {
+            const std::vector<uint8_t> sensitivity_map = {0xFF, 0xCC, 0x99, 0x66, 0x33, 0x00};
             std::vector<uint8_t> received_bytes;
             received_bytes.push_back(static_cast<uint8_t>(response_frame.data_bytes[0]));
-            received_bytes.push_back(static_cast<uint8_t>(response_frame.data_bytes[1]));
-            received_bytes.push_back(static_cast<uint8_t>(response_frame.data_bytes[2]));
 
             bool found = false;
             for(size_t i = 0; i < sensitivity_map.size(); ++i) {

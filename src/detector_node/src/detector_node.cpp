@@ -4,7 +4,7 @@ DetectorNode::DetectorNode() : Node("detector_node") {
     // Ustawienie parametrow
     this->declare_parameter<std::string>("serial_port", "/dev/ttyUSB0");
     this->declare_parameter<int>("baud_rate", 115200);
-    this->declare_parameter<int>("timeout_ms", 1000);
+    this->declare_parameter<int>("timeout_ms", 2000);
     this->declare_parameter<bool>("use_direction_pin", false);
     this->declare_parameter<std::string>("gpio_chip", "gpiochip0");
     this->declare_parameter<int>("direction_pin_line", 18);
@@ -68,7 +68,9 @@ void DetectorNode::handle_command(
         response->frame.is_valid = true;
         response->frame.adrr = request->adrr;
         response->frame.command = cmd;
-        RCLCPP_INFO(this->get_logger(), "Komenda START/STOP wysłana pomyślnie.");
+        if (cmd == 0x53) RCLCPP_INFO(this->get_logger(), "Komenda START wysłana pomyślnie.");
+        else if (cmd == 0x48) RCLCPP_INFO(this->get_logger(), "Komenda STOP wysłana pomyślnie.");
+        return;
     } else {
         // Pozostałe komendy oczekują odpowiedzi
         int timeout_ms = this->get_parameter("timeout_ms").as_int();
