@@ -551,7 +551,7 @@ Window::Window(QWidget* parent)
     auto* axisX = new QValueAxis();
     axisX->setTitleText("Czas (s)");
     axisX->setLabelFormat("%.1f");
-    axisX->setRange(0, 10);
+    axisX->setRange(0, 5);
     chart->addAxis(axisX, Qt::AlignBottom);
 
     // Oś Y (wartość)
@@ -634,24 +634,26 @@ Window::Window(QWidget* parent)
 
     connect(record_button_, &QPushButton::clicked, this, &Window::onRecordButtonClicked);
 
-    // Połączenie przycisku
+    // Połączenie przycisku czyszczenia wykresu
     connect(clear_button_, &QPushButton::clicked, [this]() {
         for (int i = 0; i < 12; ++i) {
             series_[i]->clear();
         }
         time_counter_ = 0.0;
+        chart_timer_.restart(); // Zrestartuj timer
 
-        // Reset osi Y do wartości domyślnej
+        // Reset osi X i Y do wartości domyślnej
         if (chart_view_) {
             auto* axisY = static_cast<QValueAxis*>(chart_view_->chart()->axes(Qt::Vertical).first());
             axisY->setRange(0, 4095);
+            auto* axisX = static_cast<QValueAxis*>(chart_view_->chart()->axes(Qt::Horizontal).first());
+            axisX->setRange(0, 5.0);
         }
 
         clear_button_->setEnabled(false); // Wyłącz przycisk po wyczyszczeniu
     });
 
     // =================== Zakładka 4: Notatki ===================
-    // Zakładka Notatki
     auto* notesTab = new QWidget();
     auto* notesLayout = new QVBoxLayout(notesTab);
     tabWidget->addTab(notesTab, "Notatki");
@@ -693,6 +695,8 @@ Window::Window(QWidget* parent)
     status_label_->setAlignment(Qt::AlignCenter);
     mainLayout->addWidget(status_label_);
 
+    chart_timer_.start();
+
 }
 
 Window::~Window()
@@ -728,8 +732,8 @@ void Window::onFrameReceived(const detector_interface::msg::Frame& frame) {
     }
 
     // Aktualizacja wykresu
-    time_counter_ += 0.02; // Zakładając timer 50Hz (20ms)
-    const int max_points = 500; // ~10 sekund danych przy 50Hz
+    time_counter_ = chart_timer_.elapsed() / 1000.0; // Pobierz czas w sekundach z timera
+    const int max_points = 500; // Liczba punktów do trzymania na wykresie
 
     for (int i = 0; i < 4; ++i) {
         int series_idx = base_panel_index + i;
@@ -752,8 +756,8 @@ void Window::onFrameReceived(const detector_interface::msg::Frame& frame) {
     // Aktualizacja zakresu osi X, aby wykres się przesuwał
     if (chart_view_) {
         auto* axisX = static_cast<QValueAxis*>(chart_view_->chart()->axes(Qt::Horizontal).first());
-        if (time_counter_ > 10.0) {
-            axisX->setRange(time_counter_ - 10.0, time_counter_);
+        if (time_counter_ > 5.0) {
+            axisX->setRange(time_counter_ - 5.0, time_counter_);
         }
         
         // Dynamiczna oś Y

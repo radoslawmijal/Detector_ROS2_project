@@ -12,6 +12,7 @@
 #include <QMap>
 #include <QVector>
 #include <QPointF>
+#include <QElapsedTimer>
 
 class QFrame;
 class QLabel;
@@ -124,6 +125,8 @@ private:
     std::vector<QLineSeries*> series_;
     /** @brief Licznik czasu (w sekundach) dla osi X wykresu, inkrementowany przy każdym nowym pomiarze. */
     double time_counter_;
+    /** @brief Timer do precyzyjnego mierzenia czasu dla osi X wykresu. */
+    QElapsedTimer chart_timer_;
     /** @brief Przycisk do rozpoczynania i kończenia zapisu danych z wykresu do pliku. */
     QPushButton* record_button_;
     /** @brief Wektor przycisków do przełączania widoczności pojedynczych kanałów na wykresie. */
