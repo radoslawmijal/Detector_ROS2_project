@@ -640,6 +640,13 @@ Window::Window(QWidget* parent)
             series_[i]->clear();
         }
         time_counter_ = 0.0;
+
+        // Reset osi Y do wartości domyślnej
+        if (chart_view_) {
+            auto* axisY = static_cast<QValueAxis*>(chart_view_->chart()->axes(Qt::Vertical).first());
+            axisY->setRange(0, 4095);
+        }
+
         clear_button_->setEnabled(false); // Wyłącz przycisk po wyczyszczeniu
     });
 
@@ -747,6 +754,41 @@ void Window::onFrameReceived(const detector_interface::msg::Frame& frame) {
         auto* axisX = static_cast<QValueAxis*>(chart_view_->chart()->axes(Qt::Horizontal).first());
         if (time_counter_ > 10.0) {
             axisX->setRange(time_counter_ - 10.0, time_counter_);
+        }
+        
+        // Dynamiczna oś Y
+        double max_y_value = 0.0;
+        bool has_visible_data = false;
+
+        for (int i = 0; i < 12; ++i) {
+            if (series_[i] && series_[i]->isVisible() && series_[i]->count() > 0) {
+                has_visible_data = true;
+                int point_count = series_[i]->count();
+                for (int j = 0; j < point_count; ++j) {
+                    double y = series_[i]->at(j).y();
+                    if (y > max_y_value) {
+                        max_y_value = y;
+                    }
+                }
+            }
+        }
+
+        auto* axisY = static_cast<QValueAxis*>(chart_view_->chart()->axes(Qt::Vertical).first());
+        if (has_visible_data) {
+            // Ustaw nowy zakres z marginesem, zaokrąglony w górę do najbliższej 50-tki
+            double top_margin = 50.0;
+            double new_max_y = std::ceil((max_y_value + 1.0) / top_margin) * top_margin;
+            if (new_max_y < 100.0) new_max_y = 100.0; // Minimalny zakres
+
+            // Aktualizuj tylko, jeśli zmiana jest znacząca, aby uniknąć drgań
+            if (std::abs(axisY->max() - new_max_y) > 1.0) {
+                axisY->setRange(0, new_max_y);
+            }
+        } else {
+            // Jeśli brak danych na widocznych seriach, wróć do domyślnego zakresu
+            if (std::abs(axisY->max() - 4095.0) > 1.0) {
+                axisY->setRange(0, 4095);
+            }
         }
     }
 }

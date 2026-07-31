@@ -10,7 +10,6 @@ def generate_launch_description():
         'detector_params.yaml'
     )
     
-    # Linia do debugowania - wypisze w konsoli ścieżkę do używanego pliku
     print(f"Używany plik konfiguracyjny: {config}")
 
     return LaunchDescription([

@@ -122,44 +122,62 @@ Aby to zrobić, należy zmodyfikować plik `detector.launch.py` i wybrać odpowi
 
 ## Uruchomienie (Docker)
 
+Użycie Dockera jest zalecaną metodą uruchomienia projektu, ponieważ zapewnia spójne i izolowane środowisko.
+
 ### Wymagania
 *   Docker
 *   Docker Compose
-*   Visual Studio Code z rozszerzeniem "Dev Containers"
+*   Dla środowiska deweloperskiego: Visual Studio Code z rozszerzeniem "Dev Containers".
 
-### Kroki (Środowisko deweloperskie)
+### Opcja 1: Środowisko deweloperskie (VS Code)
+
+Ta metoda jest idealna do aktywnego rozwoju i debugowania kodu.
 
 1.  Sklonuj repozytorium.
 2.  Otwórz folder projektu (`ros2_ws`) w Visual Studio Code.
-3.  VS Code automatycznie wykryje plik `.devcontainer/devcontainer.json`. Kliknij powiadomienie "Reopen in Container".
-4.  Po zbudowaniu kontenera i zainstalowaniu zależności, otwórz terminal w VS Code i postępuj zgodnie z krokami 4-7 z sekcji Uruchomienie (Lokalne). Wszystkie komendy wykonujesz wewnątrz kontenera.
+3.  VS Code automatycznie wykryje plik `.devcontainer/devcontainer.json`. Kliknij powiadomienie **"Reopen in Container"**.
+4.  Poczekaj, aż VS Code zbuduje obraz Docker i uruchomi kontener deweloperski.
+5.  Po uruchomieniu kontenera, otwórz terminal w VS Code (`Terminal -> New Terminal`). Wszystkie poniższe komendy wykonujesz **wewnątrz kontenera**.
+6.  Zbuduj workspace:
+    ```bash
+    colcon build
+    ```
+7.  Uruchom aplikację (w osobnych terminalach):
+    ```bash
+    # Terminal 1
+    source install/setup.bash
+    ros2 launch detector_node detector.launch.py
 
+    # Terminal 2
+    source install/setup.bash
+    ros2 run operator_node operator_node
+    ```
 
-#### Aktualizacja środowiska
+**Uwaga:** Jeśli zmienisz pliki konfiguracyjne Dockera (np. `Dockerfile`, `docker-compose.yml`), może być konieczne przebudowanie kontenera. Użyj komendy `Dev Containers: Rebuild Container` z palety komend VS Code (Ctrl+Shift+P). Zmiany w kodzie źródłowym C++ lub Python wymagają jedynie ponownego uruchomienia `colcon build` wewnątrz kontenera.
 
-*   **Gdy zmieniasz kod źródłowy:** Musisz przebudować obraz i odtworzyć kontener:
+### Opcja 2: Uruchomienie aplikacji (bezpośrednio z Docker Compose)
+
+Ta metoda służy do uruchomienia pre-skonfigurowanej aplikacji (węzła detektora i operatora) jako osobnych usług.
+
+1.  **Zbuduj obraz Docker:**
+    Obraz jest definiowany w konfiguracji deweloperskiej, więc użyjemy jej do zbudowania.
+    **Ten krok należy powtórzyć po każdej zmianie w kodzie źródłowym**, aby zmiany zostały uwzględnione w obrazie.
     ```bash
     docker compose -f .devcontainer/docker-compose.yml build
-    docker compose -f .devcontainer/docker-compose.yml up --force-recreate -d
     ```
 
-
-Do wdrożenia produkcyjnego można użyć przygotowanego pliku `docker-compose.prod.yml`.
-
-1.  **Zbuduj obraz produkcyjny:**
-    ```bash
-    docker compose -f docker/docker-compose.yml build
-    ```
-
-2. **Nadaj uprawnienia Dockerowi na wyświetlanie okienka graficznego**
+2.  **Nadaj uprawnienia do wyświetlania GUI:**
+    Aby kontener z interfejsem graficznym mógł wyświetlić okno na Twoim pulpicie, wykonaj:
     ```bash
     xhost +local:docker
     ```
 
 3.  **Uruchom usługi:**
+    Ta komenda uruchomi oba węzły (`detector_node` i `operator_node`) zdefiniowane w pliku `docker-compose.run.yml`.
     ```bash
     docker compose -f docker/docker-compose.run.yml up
     ```
+    Aby zatrzymać usługi, naciśnij `Ctrl+C` w tym samym terminalu lub uruchom `docker compose -f docker/docker-compose.run.yml down` z innego terminalu.
 
 ---
 
