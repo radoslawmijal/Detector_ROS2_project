@@ -19,7 +19,6 @@ services:
 
   operator_node:
     # Używamy tego samego obrazu co dla detector_node.
-    # Docker Compose jest na tyle inteligentny, że zbuduje go tylko raz.
     build:
       context: ..
       dockerfile: docker/Dockerfile

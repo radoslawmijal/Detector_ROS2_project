@@ -143,6 +143,8 @@ private:
     QMap<int, QVector<QPointF>> recorded_data_;
     /** @brief Przycisk do czyszczenia wszystkich danych z wykresu. */
     QPushButton* clear_button_;
+    /** @brief  Przycisk do zerowania wyjść wykrywacza. */
+    QPushButton* output_zeroing_;
     /** @brief Przechowuje sumę kontrolną dla parametrów grupy 1, aby zachować ich wzajemną zależność. */
     int group1_params_sum_;
 };

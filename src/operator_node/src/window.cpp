@@ -16,7 +16,8 @@ Window::Window(QWidget* parent)
       panel_selection_group_params_(nullptr), sensitivity_slider_(nullptr), sensitivity_label_(nullptr),
       chart_view_(nullptr), time_counter_(0.0), group1_params_sum_(0),
       record_button_(nullptr),
-      channel_toggle_buttons_(12, nullptr), panel_toggle_buttons_(3, nullptr), is_recording_(false), clear_button_(nullptr)
+      channel_toggle_buttons_(12, nullptr), panel_toggle_buttons_(3, nullptr), is_recording_(false), clear_button_(nullptr),
+      output_zeroing_(nullptr)
 {
     // Ustawienia okna - standardowe, z możliwością zmiany rozmiaru
     setWindowTitle("Operator Panel");
@@ -625,10 +626,12 @@ Window::Window(QWidget* parent)
     record_button_ = new QPushButton("Rozpocznij zapis");
     clear_button_ = new QPushButton("Wyczyść wykres");
     clear_button_->setEnabled(false); // Domyślnie wyłączony
+    output_zeroing_ = new QPushButton("Zeruj wyjścia");
 
     recordControlLayout->addStretch();
     recordControlLayout->addWidget(record_button_);
     recordControlLayout->addWidget(clear_button_);
+    recordControlLayout->addWidget(output_zeroing_);
     recordControlLayout->addStretch();
     chartsLayout->addWidget(recordControlWidget);
 
@@ -651,6 +654,14 @@ Window::Window(QWidget* parent)
         }
 
         clear_button_->setEnabled(false); // Wyłącz przycisk po wyczyszczeniu
+    });
+
+    connect(output_zeroing_, &QPushButton::clicked, [this]() {
+        if (!operator_node_) return;
+        // Wyślij komendę zerowania
+        status_label_->setText("Status: Wysyłanie komendy zerowania wyjść...");
+        operator_node_->sendCommand(0x43, 0xFF);
+        output_zeroing_->setEnabled(false);
     });
 
     // =================== Zakładka 4: Notatki ===================
@@ -802,6 +813,8 @@ void Window::onCommandResponseReceived(const detector_interface::msg::Frame& res
     if (!response_frame.is_valid) {
         displayFrame({}, received_frame_widgets_); // Wyczyść w razie błędu
         status_label_->setText(QString("Status: Błąd komendy! %1").arg(response_frame.error_msg.c_str()));
+        // Włącz przycisk zerowania ponownie, jeśli operacja się nie powiodła
+        if (output_zeroing_) output_zeroing_->setEnabled(true);
         return;
     }
 
@@ -874,6 +887,10 @@ void Window::onCommandResponseReceived(const detector_interface::msg::Frame& res
         // UWAGA: Protokół dla komendy 0x4B zwraca 8 bajtów, ale nie jest jasne,
         // do której grupy parametrów się odnoszą. Dla pewności, po ustawieniu
         // domyślnych, warto ręcznie odczytać obie grupy przyciskami "Odczytaj Gr. 1/2".
+    } else if (cmd == 0x53) {
+    } else if (cmd == 0x43) {
+        status_msg = "Komenda zerowania wyjść wykonana pomyślnie.";
+        if (output_zeroing_) output_zeroing_->setEnabled(true);
     } else if (cmd == 0x53) {
         status_msg = "Komenda START wysłana pomyślnie.";
     } else if (cmd == 0x48) {
