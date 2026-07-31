@@ -88,7 +88,7 @@ private slots:
 private:
     /**
      * @brief Oblicza sumę kontrolną dla ramki danych (algorytm zaimplementowany w sterowniku).
-     * @param frame_part Wektor bajtów (nagłówek + dane), dla których obliczana jest suma.
+     * @param frame_part Wektor bajtów (nagłówek + dane), dla których obliczana jest suma.  
      * @return 16-bitowa suma kontrolna.
      */
     uint16_t calculateChecksum(const std::vector<uint8_t>& frame_part);

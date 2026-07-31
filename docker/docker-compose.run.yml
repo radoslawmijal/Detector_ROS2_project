@@ -1,35 +1,37 @@
 version: '3.8'
 
-# Definicja szablonu usługi, aby uniknąć powtórzeń
-x-ros-service: &ros-service
-  image: witi_project/ros2_dev:jazzy
-  # Dostęp do portów szeregowych i GPIO
-  privileged: true
-  # Mapowanie workspace, aby mieć dostęp do skompilowanych plików w /install
-  volumes:
-    - ..:/workspaces/ros2_ws:ro # ro - read-only
-
 services:
   detector_node:
-    <<: *ros-service # Użyj szablonu
-    command: >
-      bash -c "
-        source /opt/ros/jazzy/setup.bash &&
-        source /workspaces/ros2_ws/install/setup.bash &&
-        ros2 launch detector_node detector.launch.py
-      "
+    # Obraz jest budowany na żądanie z etapu 'runner' w Dockerfile.
+    # Zawiera on skompilowaną aplikację i tylko zależności uruchomieniowe.
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: runner
+    image: witi_project/ros2_run:jazzy # Nadajemy nazwę zbudowanemu obrazowi
+    command: ros2 launch detector_node detector.launch.py
+    # Ta sekcja jest kluczowa. Mapuje ona port szeregowy z Twojego komputera (hosta)
+    # do wnętrza kontenera, dzięki czemu węzeł ROS może go używać.
+    #
+    # WAŻNE: Zastąp '/dev/ttyUSB0' po lewej stronie poprawną ścieżką do Twojego urządzenia.
+    devices:
+      - "/dev/ttyUSB0:/dev/ttyUSB0"
 
   operator_node:
-    <<: *ros-service # Użyj szablonu
+    # Używamy tego samego obrazu co dla detector_node.
+    # Docker Compose jest na tyle inteligentny, że zbuduje go tylko raz.
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: runner
+    image: witi_project/ros2_run:jazzy
+    command: ros2 run operator_node operator_node
+    # Ta sekcja jest potrzebna do wyświetlania interfejsu graficznego (GUI)
+    # na Twoim pulpicie.
     environment:
       - DISPLAY=${DISPLAY}
       - QT_X11_NO_MITSHM=1
     volumes:
-      - ..:/workspaces/ros2_ws:ro
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
-    command: >
-      bash -c "
-        source /opt/ros/jazzy/setup.bash &&
-        source /workspaces/ros2_ws/install/setup.bash &&
-        ros2 run operator_node operator_node
-      "
+    depends_on:
+      - detector_node

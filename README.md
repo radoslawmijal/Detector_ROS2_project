@@ -159,23 +159,17 @@ Ta metoda jest idealna do aktywnego rozwoju i debugowania kodu.
 
 Ta metoda służy do uruchomienia pre-skonfigurowanej aplikacji (węzła detektora i operatora) jako osobnych usług.
 
-1.  **Zbuduj obraz Docker:**
-    Obraz jest definiowany w konfiguracji deweloperskiej, więc użyjemy jej do zbudowania.
-    **Ten krok należy powtórzyć po każdej zmianie w kodzie źródłowym**, aby zmiany zostały uwzględnione w obrazie.
-    ```bash
-    docker compose -f .devcontainer/docker-compose.yml build
-    ```
-
-2.  **Nadaj uprawnienia do wyświetlania GUI:**
+1.  **Nadaj uprawnienia do wyświetlania GUI:**
     Aby kontener z interfejsem graficznym mógł wyświetlić okno na Twoim pulpicie, wykonaj:
     ```bash
     xhost +local:docker
     ```
 
-3.  **Uruchom usługi:**
+2.  **Uruchom usługi:**
     Ta komenda uruchomi oba węzły (`detector_node` i `operator_node`) zdefiniowane w pliku `docker-compose.run.yml`.
+    **Ważne:** Aby `detector_node` mógł uzyskać dostęp do portu szeregowego (np. `/dev/ttyUSB0`) z wnętrza kontenera, plik `docker-compose.run.yml` musi zawierać odpowiednią konfigurację. Upewnij się, że port jest poprawnie zmapowany w sekcji `devices` tego pliku.
     ```bash
-    docker compose -f docker/docker-compose.run.yml up
+    docker compose -f docker/docker-compose.run.yml up --build
     ```
     Aby zatrzymać usługi, naciśnij `Ctrl+C` w tym samym terminalu lub uruchom `docker compose -f docker/docker-compose.run.yml down` z innego terminalu.
 

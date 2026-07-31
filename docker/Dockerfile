@@ -58,14 +58,20 @@ RUN . /opt/ros/jazzy/setup.sh && colcon build
 FROM ros:jazzy-ros-base AS runner
 
 # Instaluje tylko zależności uruchomieniowe
-RUN apt-get update && apt-get install -y libgpiod-dev && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgpiodcxx1 \
+    libqt6core6 \
+    libqt6gui6 \
+    libqt6widgets6 \
+    libqt6charts6 \
+    && rm -rf /var/lib/apt/lists/*
 
 # Kopiuje tylko skompilowaną aplikację z etapu 'builder'
 WORKDIR /workspaces/ros2_ws
 COPY --from=builder /workspaces/ros2_ws/install ./install
 
 # Kopiuje i ustawia skrypt wejściowy
-COPY .devcontainer/entrypoint.sh /entrypoint.sh
+COPY docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 ENTRYPOINT ["/entrypoint.sh"]
 CMD ["bash"]

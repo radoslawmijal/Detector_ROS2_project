@@ -836,8 +836,8 @@ void Window::onCommandResponseReceived(const detector_interface::msg::Frame& res
                 params_group1_spinboxes_[i]->setValue(response_frame.data_bytes[i]);
             }
             status_msg = (cmd == 0x55) ?
-                QString("Odczytano parametry grupy 1 dla panelu %1.").arg(response_frame.adrr) :
-                QString("Ustawiono parametry grupy 1 dla panelu %1.").arg(response_frame.adrr);
+                QString("Odczytano parametry grupy 1 dla panelu %1.").arg(response_frame.adrr - 47) :
+                QString("Ustawiono parametry grupy 1 dla panelu %1.").arg(response_frame.adrr - 47);
         }
     } else if (cmd == 0x75 || cmd == 0x70) { // Odczyt (0x75) lub potwierdzenie ustawienia (0x70) parametrów grupy 2
         if (response_frame.data_bytes.size() >= 4) {
@@ -845,8 +845,8 @@ void Window::onCommandResponseReceived(const detector_interface::msg::Frame& res
                 params_group2_spinboxes_[i]->setValue(response_frame.data_bytes[i]);
             }
             status_msg = (cmd == 0x75) ?
-                QString("Odczytano parametry grupy 2 dla panelu %1.").arg(response_frame.adrr) :
-                QString("Ustawiono parametry grupy 2 dla panelu %1.").arg(response_frame.adrr);
+                QString("Odczytano parametry grupy 2 dla panelu %1.").arg(response_frame.adrr - 47) :
+                QString("Ustawiono parametry grupy 2 dla panelu %1.").arg(response_frame.adrr - 47);
         }
     } else if (cmd == 0x47) { // Potwierdzenie ustawienia czułości
         if (response_frame.data_bytes.size() >= 1) {
