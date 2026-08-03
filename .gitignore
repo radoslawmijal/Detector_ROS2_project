@@ -8,6 +8,7 @@ log/
 save_testing/
 doc/
 .vscode/
+.devcontainer/
 Doxyfile
 
 # Ignore generated docs
