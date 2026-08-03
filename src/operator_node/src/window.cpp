@@ -124,11 +124,9 @@ Window::Window(QWidget* parent)
     });
     connect(stopButton, &QPushButton::clicked, [this]() {
         if (operator_node_) {
-            // Pobierz zaznaczony adres. Domyślnie 255, jeśli nic nie jest zaznaczone.
-            // Komenda STOP jest specjalna i jest wysyłana wielokrotnie w sterowniku.
-            // Tutaj wizualizujemy tylko pojedyncze wywołanie.
             int checked_id = panel_selection_group_->checkedId();
             uint8_t address = (checked_id != -1) ? static_cast<uint8_t>(checked_id) : 255;
+
             operator_node_->sendCommand(0x48, address);
         }
     });
@@ -882,10 +880,6 @@ void Window::onCommandResponseReceived(const detector_interface::msg::Frame& res
         }
     } else if (cmd == 0x4B) {
         status_msg = QString("Ustawiono domyślne parametry dla panelu %1.").arg(response_frame.adrr);
-        // UWAGA: Protokół dla komendy 0x4B zwraca 8 bajtów, ale nie jest jasne,
-        // do której grupy parametrów się odnoszą. Dla pewności, po ustawieniu
-        // domyślnych, warto ręcznie odczytać obie grupy przyciskami "Odczytaj Gr. 1/2".
-    } else if (cmd == 0x53) {
     } else if (cmd == 0x43) {
         status_msg = "Komenda zerowania wyjść wykonana pomyślnie.";
         if (output_zeroing_) output_zeroing_->setEnabled(true);
@@ -893,6 +887,24 @@ void Window::onCommandResponseReceived(const detector_interface::msg::Frame& res
         status_msg = "Komenda START wysłana pomyślnie.";
     } else if (cmd == 0x48) {
         status_msg = "Komenda STOP wysłana pomyślnie.";
+
+        // Zmień kolor paneli na szary po otrzymaniu potwierdzenia komendy STOP
+        auto set_panels_to_grey = [this](int start_idx, int count) {
+            for (int i = 0; i < count; ++i) {
+                int panel_idx = start_idx + i;
+                if (panel_idx < static_cast<int>(panels_.size()) && panels_[panel_idx]) {
+                    panels_[panel_idx]->setStyleSheet("background-color: #808080; border-radius: 5px;");
+                }
+            }
+        };
+
+        if (response_frame.adrr == 255) {
+            set_panels_to_grey(0, 12);
+        } else if (response_frame.adrr >= 48 && response_frame.adrr <= 50) {
+            int group_idx = response_frame.adrr - 48;
+            set_panels_to_grey(group_idx * 4, 4);
+        }
+
     } else {
         status_msg = QString("Otrzymano odpowiedź dla nieznanej komendy 0x%1.").arg(QString::number(cmd, 16));
     }
