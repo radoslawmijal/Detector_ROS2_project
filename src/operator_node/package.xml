@@ -12,13 +12,14 @@
   <depend>rclcpp</depend>
   <depend>detector_interface</depend>
 
-  <!-- Zależności dla Qt6 -->
+  <!-- Zależność dla Qt6. Tylko "qt6-base-dev" ma zarejestrowany klucz rosdep
+       na ROS 2 Jazzy / Ubuntu Noble - "qt6-charts-dev" oraz poszczególne
+       biblioteki uruchomieniowe (libqt6core6, libqt6gui6, libqt6widgets6,
+       libqt6charts6) nie mają wpisu w bazie rosdep, więc `rosdep install`
+       kończy się błędem "Cannot locate rosdep definition", jeśli są tu
+       wymienione. Są one instalowane bezpośrednio przez apt-get
+       w docker/Dockerfile (etapy dev/builder i runner). -->
   <build_depend>qt6-base-dev</build_depend>
-  <exec_depend>libqt6core6</exec_depend>
-  <exec_depend>libqt6gui6</exec_depend>
-  <exec_depend>libqt6widgets6</exec_depend>
-  <build_depend>qt6-charts-dev</build_depend>
-  <exec_depend>libqt6charts6</exec_depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>

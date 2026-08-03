@@ -58,8 +58,11 @@ RUN . /opt/ros/jazzy/setup.sh && colcon build
 FROM ros:jazzy-ros-base AS runner
 
 # Instaluje tylko zależności uruchomieniowe
+# Uwaga: na Ubuntu Noble (bazie ros:jazzy) biblioteka współdzielona libgpiodcxx
+# jest częścią pakietu libgpiod2t64 (przejście na 64-bitowy time_t),
+# a nie osobnego pakietu "libgpiodcxx1", stąd poniższa nazwa.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libgpiodcxx1 \
+    libgpiod2t64 \
     libqt6core6 \
     libqt6gui6 \
     libqt6widgets6 \

@@ -1,36 +1,30 @@
-version: '3.8'
+x-runner-build: &runner-build
+  context: ..
+  dockerfile: docker/Dockerfile
+  target: runner
+
+x-runner-image: &runner-image witi_project/ros2_run:jazzy
 
 services:
   detector_node:
-    # Obraz jest budowany na żądanie z etapu 'runner' w Dockerfile.
-    # Zawiera on skompilowaną aplikację i tylko zależności uruchomieniowe.
-    build:
-      context: ..
-      dockerfile: docker/Dockerfile
-      target: runner
-    image: witi_project/ros2_run:jazzy # Nadajemy nazwę zbudowanemu obrazowi
+    build: *runner-build
+    image: *runner-image
+    profiles: ["detector"]
     command: ros2 launch detector_node detector.launch.py
-    # Ta sekcja jest kluczowa. Mapuje ona port szeregowy z Twojego komputera (hosta)
-    # do wnętrza kontenera, dzięki czemu węzeł ROS może go używać.
-    #
-    # WAŻNE: Zastąp '/dev/ttyUSB0' po lewej stronie poprawną ścieżką do Twojego urządzenia.
+    # Mapuje port szeregowy z hosta do kontenera, dzięki czemu detector_node
+    # może się komunikować ze sprzętem. Jeśli Twoje urządzenie widoczne jest
+    # pod inną ścieżką niż /dev/ttyUSB0, nadpisz zmienną SERIAL_PORT, np.:
+    #   SERIAL_PORT=/dev/ttyACM0 docker compose -f docker/docker-compose.run.yml --profile detector up
     devices:
-      - "/dev/ttyUSB0:/dev/ttyUSB0"
+      - "${SERIAL_PORT:-/dev/ttyUSB0}:/dev/ttyUSB0"
 
   operator_node:
-    # Używamy tego samego obrazu co dla detector_node.
-    build:
-      context: ..
-      dockerfile: docker/Dockerfile
-      target: runner
-    image: witi_project/ros2_run:jazzy
+    build: *runner-build
+    image: *runner-image
+    profiles: ["operator"]
     command: ros2 run operator_node operator_node
-    # Ta sekcja jest potrzebna do wyświetlania interfejsu graficznego (GUI)
-    # na Twoim pulpicie.
     environment:
       - DISPLAY=${DISPLAY}
       - QT_X11_NO_MITSHM=1
     volumes:
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
-    depends_on:
-      - detector_node

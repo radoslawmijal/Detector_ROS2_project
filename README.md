@@ -157,22 +157,37 @@ Ta metoda jest idealna do aktywnego rozwoju i debugowania kodu.
 
 ### Opcja 2: Uruchomienie aplikacji (bezpośrednio z Docker Compose)
 
-Ta metoda służy do uruchomienia pre-skonfigurowanej aplikacji (węzła detektora i operatora) jako osobnych usług.
+Ta metoda służy do zbudowania obrazu produkcyjnego (`docker/Dockerfile`, etap `runner`) i uruchomienia **jednego z dwóch węzłów** — `detector_node` albo `operator_node` — z pliku `docker/docker-compose.run.yml`. Oba węzły korzystają z tego samego obrazu (`witi_project/ros2_run:jazzy`), więc obraz efektywnie budowany jest raz, a wybór węzła odbywa się za pomocą **profilu** Compose.
 
-1.  **Nadaj uprawnienia do wyświetlania GUI:**
-    Aby kontener z interfejsem graficznym mógł wyświetlić okno na Twoim pulpicie, wykonaj:
+1.  **(Tylko dla `operator_node`) Nadaj uprawnienia do wyświetlania GUI:**
+    Aby kontener z interfejsem graficznym mógł wyświetlić okno na Twoim pulpicie, wykonaj na hoście:
     ```bash
     xhost +local:docker
     ```
 
-2.  **Uruchom usługi:**
-    Ta komenda uruchomi oba węzły (`detector_node` i `operator_node`) zdefiniowane w pliku `docker-compose.run.yml`.
-    **Ważne:** Aby `detector_node` mógł uzyskać dostęp do portu szeregowego (np. `/dev/ttyUSB0`) z wnętrza kontenera, plik `docker-compose.run.yml` musi zawierać odpowiednią konfigurację. Upewnij się, że port jest poprawnie zmapowany w sekcji `devices` tego pliku.
+2.  **Zbuduj obraz (opcjonalne — `up` zrobi to automatycznie przy pierwszym uruchomieniu):**
     ```bash
-    docker compose -f docker/docker-compose.run.yml up --build
+    docker compose -f docker/docker-compose.run.yml build
     ```
-    Aby zatrzymać usługi, naciśnij `Ctrl+C` w tym samym terminalu lub uruchom `docker compose -f docker/docker-compose.run.yml down` z innego terminalu.
 
+3.  **Uruchom wybrany węzeł, wskazując profil:**
+
+    Węzeł detektora (komunikuje się ze sprzętem po porcie szeregowym):
+    ```bash
+    docker compose -f docker/docker-compose.run.yml --profile detector up
+    ```
+
+    Węzeł operatora (GUI Qt):
+    ```bash
+    docker compose -f docker/docker-compose.run.yml --profile operator up
+    ```
+
+    Aby zatrzymać usługę, naciśnij `Ctrl+C` w tym samym terminalu lub uruchom (z tym samym profilem) `docker compose -f docker/docker-compose.run.yml --profile <detector|operator> down` z innego terminalu.
+
+    **Port szeregowy:** domyślnie `detector_node` mapuje `/dev/ttyUSB0` z hosta. Jeśli Twoje urządzenie widoczne jest pod inną ścieżką (np. konwerter USB-RS485 na innym porcie), nadpisz zmienną `SERIAL_PORT`:
+    ```bash
+    SERIAL_PORT=/dev/ttyACM0 docker compose -f docker/docker-compose.run.yml --profile detector up
+    ```
 ---
 
 ## Dokumentacja

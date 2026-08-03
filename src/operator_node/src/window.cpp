@@ -242,8 +242,6 @@ Window::Window(QWidget* parent)
         params_group2_spinboxes_[1]->setValue(5);
         params_group2_spinboxes_[2]->setValue(1);
         params_group2_spinboxes_[3]->setValue(1);
-        params_group2_spinboxes_[3]->setEnabled(false);
-        params_group2_spinboxes_[3]->setStyleSheet("background-color: #404040; color: #888;");
     }
 
     // Sekcja Czułości
