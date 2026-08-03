@@ -13,7 +13,8 @@
 
 Window::Window(QWidget* parent)
     : QMainWindow(parent), operator_node_(nullptr), panel_selection_group_(nullptr),
-      panel_selection_group_params_(nullptr), sensitivity_slider_(nullptr), sensitivity_label_(nullptr),
+      panel_selection_group_params_(nullptr), panel_selection_group_charts_(nullptr),
+      sensitivity_slider_(nullptr), sensitivity_label_(nullptr),
       chart_view_(nullptr), time_counter_(0.0), group1_params_sum_(0),
       record_button_(nullptr),
       channel_toggle_buttons_(12, nullptr), panel_toggle_buttons_(3, nullptr), is_recording_(false), clear_button_(nullptr),
@@ -172,6 +173,8 @@ Window::Window(QWidget* parent)
             if (panel_selection_group_params_->button(id))
                 panel_selection_group_params_->button(id)->setChecked(true);
         }
+        // Synchronizacja z nową grupą dla wykresów
+        if (panel_selection_group_charts_ && panel_selection_group_charts_->button(id)) panel_selection_group_charts_->button(id)->setChecked(true);
     });
     connect(panel_selection_group_params_, QOverload<int, bool>::of(&QButtonGroup::idToggled), this, [this](int id, bool checked) {
         if (checked) {
@@ -179,6 +182,8 @@ Window::Window(QWidget* parent)
             if (panel_selection_group_->button(id))
                 panel_selection_group_->button(id)->setChecked(true);
         }
+        // Synchronizacja z nową grupą dla wykresów
+        if (panel_selection_group_charts_ && panel_selection_group_charts_->button(id)) panel_selection_group_charts_->button(id)->setChecked(true);
     });
     // Helper do tworzenia grupy parametrów
     auto createParamsGroup = [&](const QString& title, const QStringList& param_names, std::vector<QSpinBox*>& spinboxes_vec) {
@@ -537,6 +542,38 @@ Window::Window(QWidget* parent)
     auto* chartsLayout = new QVBoxLayout(chartsTab);
     tabWidget->addTab(chartsTab, "Wykres");
 
+    // Skopiowany panel wyboru adresu dla zakładki wykresów
+    auto* panelSelectionBoxCharts = new QGroupBox("Wybór panelu docelowego");
+    auto* radioLayoutCharts = new QHBoxLayout(panelSelectionBoxCharts);
+    auto* radioPanel1Charts = new QRadioButton("Panel 1");
+    auto* radioPanel2Charts = new QRadioButton("Panel 2");
+    auto* radioPanel3Charts = new QRadioButton("Panel 3");
+    auto* radioAllCharts = new QRadioButton("Wszystkie");
+
+    panel_selection_group_charts_ = new QButtonGroup(this);
+    panel_selection_group_charts_->addButton(radioPanel1Charts, 48);
+    panel_selection_group_charts_->addButton(radioPanel2Charts, 49);
+    panel_selection_group_charts_->addButton(radioPanel3Charts, 50);
+    panel_selection_group_charts_->addButton(radioAllCharts, 255);
+    radioAllCharts->setChecked(true);
+
+    radioLayoutCharts->addWidget(radioPanel1Charts);
+    radioLayoutCharts->addWidget(radioPanel2Charts);
+    radioLayoutCharts->addWidget(radioPanel3Charts);
+    radioLayoutCharts->addStretch();
+    radioLayoutCharts->addWidget(radioAllCharts);
+    chartsLayout->addWidget(panelSelectionBoxCharts);
+
+    // Synchronizacja nowej grupy z pozostałymi
+    connect(panel_selection_group_charts_, QOverload<int, bool>::of(&QButtonGroup::idToggled), this, [this](int id, bool checked) {
+        if (checked) {
+            QSignalBlocker blocker(panel_selection_group_);
+            if (panel_selection_group_->button(id)) panel_selection_group_->button(id)->setChecked(true);
+            QSignalBlocker blocker2(panel_selection_group_params_);
+            if (panel_selection_group_params_->button(id)) panel_selection_group_params_->button(id)->setChecked(true);
+        }
+    });
+
     // Utworzenie wykresu
     auto* chart = new QChart();
     chart->setTitle("Pomiary w czasie rzeczywistym");
@@ -656,8 +693,10 @@ Window::Window(QWidget* parent)
         if (!operator_node_) return;
         // Wyślij komendę zerowania
         status_label_->setText("Status: Wysyłanie komendy zerowania wyjść...");
-        operator_node_->sendCommand(0x43, 0xFF);
+        int checked_id = panel_selection_group_charts_->checkedId(); // Użyj nowej grupy dla wykresów
+        uint8_t address = (checked_id != -1) ? static_cast<uint8_t>(checked_id) : 255;
         output_zeroing_->setEnabled(false);
+        operator_node_->sendCommand(0x43, address);
     });
 
     // =================== Zakładka 4: Notatki ===================

@@ -111,6 +111,8 @@ private:
     QButtonGroup* panel_selection_group_;
     /** @brief Grupa przycisków radiowych do wyboru panelu docelowego w zakładce "Parametry", zsynchronizowana z `panel_selection_group_`. */
     QButtonGroup* panel_selection_group_params_;
+    /** @brief Grupa przycisków radiowych do wyboru panelu docelowego w zakładce "Wykresy", zsynchronizowana z `panel_selection_group_`. */
+    QButtonGroup* panel_selection_group_charts_;
     /** @brief Wektor pól (QSpinBox) do wprowadzania wartości dla pierwszej grupy parametrów. */
     std::vector<QSpinBox*> params_group1_spinboxes_;
     /** @brief Wektor pól (QSpinBox) do wprowadzania wartości dla drugiej grupy parametrów. */
