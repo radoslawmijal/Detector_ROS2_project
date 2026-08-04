@@ -1,7 +1,0 @@
-<map id="OperatorNode" name="OperatorNode">
-<area shape="rect" id="Node000001" title="Klasa do wizualizacji danych oraz wysyłania poleceń przez ros service. Dziedziczy z QObject,..." alt="" coords="42,79,155,104"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,80,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="63,40,92,77,88,80,58,43"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="105,5,207,31"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="140,43,110,80,106,77,136,40"/>
-</map>
