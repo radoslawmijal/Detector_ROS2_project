@@ -86,7 +86,7 @@ Komunikacja z urządzeniem odbywa się za pomocą ramek o zdefiniowanej struktur
 
 1.  **Sklonuj repozytorium:**
     ```bash
-    git clone <adres-repozytorium> ros2_ws/src
+    git clone https://github.com/radoslawmijal/Detector_ROS2_project ros2_ws/src
     cd ros2_ws
     ```
 
