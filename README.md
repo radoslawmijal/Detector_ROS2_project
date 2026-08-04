@@ -1,155 +1,158 @@
-# System Detektora PWM (ROS2)
+<div align="right">
+  <b>🇬🇧 English</b> | <a href="README.pl.md">🇵🇱 Polski</a>
+</div>
 
-Projekt ten jest systemem opartym na ROS2 (dystrybucja Jazzy), przeznaczonym do obsługi, konfiguracji i monitorowania sprzętowego detektora PWM. Składa się z węzła komunikacyjnego (`detector_node`), interfejsu graficznego operatora (`operator_node`) oraz narzędzi pomocniczych.
+# PWM Detector System (ROS2)
 
-## Spis treści
-1. Funkcjonalność
-2. Struktura Ramki Komunikacyjnej
-3. Uruchomienie (Lokalne)
-4. Uruchomienie (Docker)
-5. Dokumentacja
-6. Zrzuty Ekranu Aplikacji
+This project is a system based on ROS2 (Jazzy distribution), designed for the operation, configuration, and monitoring of a hardware PWM detector. It consists of a communication node (`detector_node`), a graphical operator interface (`operator_node`), and auxiliary tools.
 
----
-
-## Funkcjonalność
-
-System składa się z kilku kluczowych komponentów:
-
-### Węzeł Operatora (`operator_node`)
-Interfejs graficzny (GUI) oparty na Qt6, który umożliwia pełną interakcję z systemem.
-
-*   **Panel Operatora:**
-    *   Wizualizacja stanu 12 kanałów detektora w czasie rzeczywistym.
-    *   Wysyłanie komend `START` i `STOP` do urządzenia.
-    *   Wybór panelu docelowego (Panel 1, 2, 3 lub Wszystkie).
-*   **Parametry:**
-    *   Odczyt i zapis dwóch grup parametrów konfiguracyjnych.
-    *   Ustawianie domyślnych wartości parametrów.
-    *   Regulacja czułości detektora w 6 predefiniowanych krokach (0-100%).
-    *   Zapis i odczyt konfiguracji parametrów do/z pliku `*.json`.
-    *   Wybór panelu docelowego.
-    *   **Narzędzie deweloperskie:** Wizualizacja surowych ramek (wysłanej i odebranej) w celu debugowania protokołu.
-*   **Wykres:**
-    *   Dynamiczny wykres prezentujący dane ze wszystkich 12 kanałów w czasie rzeczywistym.
-    *   Możliwość włączania i wyłączania widoczności poszczególnych kanałów oraz całych paneli.
-    *   Funkcja zapisu danych z wykresu do pliku `*.csv`.
-    *   Przycisk do czyszczenia danych na wykresie.
-    *   Przycisk do wysłania komendy zerowania wykrywacza.
-    *   Wybór panelu docelowego. 
-*   **Notatki:**
-    *   Prosty edytor tekstu do zapisywania uwag i komentarzy dotyczących testów.
-    *   Możliwość zapisu notatek do pliku `*.txt`.
-Ponadto zapewnione są logi, ze statusem działania operatora i detektora. Wyświetlane są one w dolnej części panelu oraz w terminalu.
-
-
-### Węzeł Detektora (`detector_node`)
-Węzeł backendowy, który zarządza bezpośrednią komunikacją ze sprzętem.
-
-*   Udostępnia serwis ROS2 `/detector_command` do przyjmowania komend z GUI.
-*   Publikuje dane pomiarowe z detektora na topiku `/detector_data`.
-*   Zawiera sterownik (`DetectorDriver`) do niskopoziomowej komunikacji przez port szeregowy (RS-485), z obsługą pinu kierunku na platformach takich jak Raspberry Pi.
-* Zapewnione są logi w terminalu, ze statusem działania detektora.
-
-
-### Symulator (`mock_detector.py`)
-Skrypt w języku Python, który symuluje działanie fizycznego urządzenia na wirtualnym porcie szeregowym. Umożliwia rozwój i testowanie oprogramowania bez dostępu do sprzętu.
+## Table of Contents
+1. Functionality
+2. Communication Frame Structure
+3. Running (Local)
+4. Running (Docker)
+5. Documentation
+6. Application Screenshots
 
 ---
 
-## Struktura Ramki Komunikacyjnej
+## Functionality
 
-Komunikacja z urządzeniem odbywa się za pomocą ramek o zdefiniowanej strukturze. Poniżej przedstawiono układ bajtów w ramce.
+The system consists of several key components:
 
-| Bajt 0 | Bajt 1 | Bajt 2 | Bajty 3-10 | Bajty 11-12 |
-|:------:|:------:|:------:|:----------:|:-----------:|
-| `0x3A` | Adres  | Komenda| Dane       | CRC16       |
+### Operator Node (`operator_node`)
+A graphical user interface (GUI) based on Qt6, which allows for full interaction with the system.
 
-*   **Start (1 bajt):** Zawsze `0x3A`.
-*   **Adres (1 bajt):** Adres panelu docelowego (`48` dla P1, `49` dla P2, `50` dla P3, `255` dla wszystkich).
-*   **Komenda (1 bajt):** Kod heksadecymalny operacji (np. `0x53` dla START).
-*   **Dane (0-8 bajtów):** Opcjonalne dane wymagane przez komendę.
-*   **CRC (2 bajty):** 16-bitowa suma kontrolna (little-endian).
+*   **Operator Panel:**
+    *   Real-time visualization of the state of the 12 detector channels.
+    *   Sending `START` and `STOP` commands to the device.
+    *   Selection of the target panel (Panel 1, 2, 3, or All).
+*   **Parameters:**
+    *   Reading and writing two groups of configuration parameters.
+    *   Setting default parameter values.
+    *   Adjusting detector sensitivity in 6 predefined steps (0-100%).
+    *   Saving and loading parameter configurations to/from a `*.json` file.
+    *   Selection of the target panel.
+    *   **Developer Tool:** Visualization of raw frames (sent and received) for protocol debugging.
+*   **Chart:**
+    *   A dynamic chart presenting data from all 12 channels in real-time.
+    *   Ability to toggle the visibility of individual channels and entire panels.
+    *   Function to save chart data to a `*.csv` file.
+    *   Button to clear data on the chart.
+    *   Button to send a detector output zeroing command.
+    *   Selection of the target panel.
+*   **Notes:**
+    *   A simple text editor for saving notes and comments about tests.
+    *   Ability to save notes to a `*.txt` file.
+Additionally, logs are provided with the status of the operator and detector. They are displayed at the bottom of the panel and in the terminal.
+
+
+### Detector Node (`detector_node`)
+A backend node that manages direct communication with the hardware.
+
+*   Provides a ROS2 service `/detector_command` to receive commands from the GUI.
+*   Publishes measurement data from the detector on the `/detector_data` topic.
+*   Includes a driver (`DetectorDriver`) for low-level communication via a serial port (RS-485), with support for a direction pin on platforms like Raspberry Pi.
+*   Logs are provided in the terminal with the detector's operational status.
+
+
+### Simulator (`mock_detector.py`)
+A Python script that simulates the operation of the physical device on a virtual serial port. It allows for software development and testing without access to the hardware.
 
 ---
 
-## Uruchomienie (Lokalne)
+## Communication Frame Structure
 
-### Wymagania
-*   System operacyjny Linux (np. Ubuntu 24.04)
+Communication with the device is carried out using frames with a defined structure. The byte layout in a frame is shown below.
+
+| Byte 0 | Byte 1  | Byte 2  | Bytes 3-10 | Bytes 11-12 |
+|:------:|:-------:|:-------:|:----------:|:-----------:|
+| `0x3A` | Address | Command | Data       | CRC16       |
+
+*   **Start (1 byte):** Always `0x3A`.
+*   **Address (1 byte):** Target panel address (`48` for P1, `49` for P2, `50` for P3, `255` for all).
+*   **Command (1 byte):** Hexadecimal operation code (e.g., `0x53` for START).
+*   **Data (0-8 bytes):** Optional data required by the command.
+*   **CRC (2 bytes):** 16-bit checksum (little-endian).
+
+---
+
+## Running (Local)
+
+### Requirements
+*   Linux operating system (e.g., Ubuntu 24.04)
 *   ROS2 Jazzy
-*   Zestaw narzędzi `colcon`
-*   Biblioteki deweloperskie Qt6 (`qt6-base-dev`, `qt6-charts-dev`)
-*   `socat` do tworzenia wirtualnych portów szeregowych (dla symulatora)
+*   `colcon` build tools
+*   Qt6 development libraries (`qt6-base-dev`, `qt6-charts-dev`)
+*   `socat` for creating virtual serial ports (for the simulator)
 
-### Kroki
+### Steps
 
-1.  **Sklonuj repozytorium:**
+1.  **Clone the repository:**
     ```bash
     git clone https://github.com/radoslawmijal/Detector_ROS2_project ros2_ws/src
     cd ros2_ws
     ```
 
-2.  **Zainstaluj zależności ROS2:**
+2.  **Install ROS2 dependencies:**
     ```bash
     rosdep install --from-paths src --ignore-src -y --rosdistro jazzy
     ```
 
-3.  **Zbuduj workspace:**
+3.  **Build the workspace:**
     ```bash
     colcon build
     ```
 
-4.  **Przygotuj środowisko:**
-    W każdym terminalu, załaduj zmienne ros:
+4.  **Source the environment:**
+    In each terminal, source the ROS setup file:
     ```bash
-    source opt/ros/jazzy/setup.bash
+    source /opt/ros/jazzy/setup.bash
     ```
 
-5.  **Uruchom węzeł detektora:**
-    W pierwszym terminalu, załaduj zmienne i uruchom `detector_node`:
+5.  **Run the detector node:**
+    In the first terminal, source the setup files and run `detector_node`:
     ```bash
     source install/setup.bash
-    ros2 launch detector_node detector_node.launch.py
-    #LUB 
+    ros2 launch detector_node detector.launch.py
+    #OR 
     ros2 run detector_node detector_node
     ```
 
-6.  **Uruchom węzeł operatora (GUI):**
-    W drugim terminalu, załaduj zmienne i uruchom `operator_node`:
+6.  **Run the operator node (GUI):**
+    In a second terminal, source the setup files and run `operator_node`:
     ```bash
     source install/setup.bash
     ros2 run operator_node operator_node
     ```
 
-Różnica między `ros2 run` a `ros2 launch`, to możliwość wyboru parametrów, takich jak baudrate, port oraz wersje programu dla RPi lub na laptopa. 
-Aby to zrobić, należy zmodyfikować plik `detector.params.yaml` i wybrać odpowiednie parametry.
+The difference between `ros2 run` and `ros2 launch` is the ability to specify parameters, such as baudrate, port, and program versions for RPi or a laptop. To do this, you need to modify the `detector_params.yaml` file and select the appropriate parameters.
 
 ---
 
-## Uruchomienie (Docker)
+## Running (Docker)
 
-Użycie Dockera jest zalecaną metodą uruchomienia projektu, ponieważ zapewnia spójne i izolowane środowisko.
+Using Docker is the recommended method for running the project, as it provides a consistent and isolated environment.
 
-### Wymagania
+### Requirements
 *   Docker
 *   Docker Compose
-*   Dla środowiska deweloperskiego: Visual Studio Code z rozszerzeniem "Dev Containers".
+*   For the development environment: Visual Studio Code with the "Dev Containers" extension.
 
-### Opcja 1: Środowisko deweloperskie (VS Code)
+### Option 1: Development Environment (VS Code)
 
-Ta metoda jest idealna do aktywnego rozwoju i debugowania kodu.
+This method is ideal for active code development and debugging.
 
-1.  Sklonuj repozytorium.
-2.  Otwórz folder projektu (`ros2_ws`) w Visual Studio Code.
-3.  VS Code automatycznie wykryje plik `.devcontainer/devcontainer.json`. Kliknij powiadomienie **"Reopen in Container"**.
-4.  Poczekaj, aż VS Code zbuduje obraz Docker i uruchomi kontener deweloperski.
-5.  Po uruchomieniu kontenera, otwórz terminal w VS Code (`Terminal -> New Terminal`). Wszystkie poniższe komendy wykonujesz **wewnątrz kontenera**.
-6.  Zbuduj workspace:
+1.  Clone the repository.
+2.  Open the project folder (`ros2_ws`) in Visual Studio Code.
+3.  VS Code will automatically detect the `.devcontainer/devcontainer.json` file. Click the **"Reopen in Container"** notification.
+4.  Wait for VS Code to build the Docker image and start the development container.
+5.  Once the container is running, open a terminal in VS Code (`Terminal -> New Terminal`). All subsequent commands are executed **inside the container**.
+6.  Build the workspace:
     ```bash
     colcon build
     ```
-7.  Uruchom aplikację (w osobnych terminalach):
+7.  Run the application (in separate terminals):
     ```bash
     # Terminal 1
     source install/setup.bash
@@ -160,63 +163,63 @@ Ta metoda jest idealna do aktywnego rozwoju i debugowania kodu.
     ros2 run operator_node operator_node
     ```
 
-**Uwaga:** Jeśli zmienisz pliki konfiguracyjne Dockera (np. `Dockerfile`, `docker-compose.yml`), może być konieczne przebudowanie kontenera. Użyj komendy `Dev Containers: Rebuild Container` z palety komend VS Code (Ctrl+Shift+P). Zmiany w kodzie źródłowym C++ lub Python wymagają jedynie ponownego uruchomienia `colcon build` wewnątrz kontenera.
+**Note:** If you change the Docker configuration files (e.g., `Dockerfile`, `docker-compose.yml`), you may need to rebuild the container. Use the `Dev Containers: Rebuild Container` command from the VS Code command palette (Ctrl+Shift+P). Changes to the C++ or Python source code only require re-running `colcon build` inside the container.
 
-### Opcja 2: Uruchomienie aplikacji (bezpośrednio z Docker Compose)
+### Option 2: Running the application (directly with Docker Compose)
 
-Ta metoda służy do zbudowania obrazu produkcyjnego (`docker/Dockerfile`, etap `runner`) i uruchomienia **jednego z dwóch węzłów** — `detector_node` albo `operator_node` — z pliku `docker/docker-compose.run.yml`. Oba węzły korzystają z tego samego obrazu (`witi_project/ros2_run:jazzy`), więc obraz efektywnie budowany jest raz, a wybór węzła odbywa się za pomocą **profilu** Compose.
+This method is used to build the production image (`docker/Dockerfile`, `runner` stage) and run **one of the two nodes**—`detector_node` or `operator_node`—from the `docker/docker-compose.run.yml` file. Both nodes use the same image (`witi_project/ros2_run:jazzy`), so the image is effectively built once, and the node selection is done using a Compose **profile**.
 
-1.  **(Tylko dla `operator_node`) Nadaj uprawnienia do wyświetlania GUI:**
-    Aby kontener z interfejsem graficznym mógł wyświetlić okno na Twoim pulpicie, wykonaj na hoście:
+1.  **(For `operator_node` only) Grant GUI display permissions:**
+    To allow the container with the graphical interface to display a window on your desktop, run the following on the host:
     ```bash
     xhost +local:docker
     ```
 
-2.  **Zbuduj obraz (opcjonalne — `up` zrobi to automatycznie przy pierwszym uruchomieniu):**
+2.  **Build the image (optional—`up` will do this automatically on the first run):**
     ```bash
     docker compose -f docker/docker-compose.run.yml build
     ```
 
-3.  **Uruchom wybrany węzeł, wskazując profil:**
+3.  **Run the selected node by specifying a profile:**
 
-    Węzeł detektora (komunikuje się ze sprzętem po porcie szeregowym):
+    Detector node (communicates with hardware via the serial port):
     ```bash
     docker compose -f docker/docker-compose.run.yml --profile detector up
     ```
 
-    Węzeł operatora (GUI Qt):
+    Operator node (Qt GUI):
     ```bash
     docker compose -f docker/docker-compose.run.yml --profile operator up
     ```
 
-    Aby zatrzymać usługę, naciśnij `Ctrl+C` w tym samym terminalu lub uruchom (z tym samym profilem) `docker compose -f docker/docker-compose.run.yml --profile <detector|operator> down` z innego terminalu.
+    To stop the service, press `Ctrl+C` in the same terminal or run (with the same profile) `docker compose -f docker/docker-compose.run.yml --profile <detector|operator> down` from another terminal.
 
-    **Port szeregowy:** domyślnie `detector_node` mapuje `/dev/ttyUSB0` z hosta. Jeśli Twoje urządzenie widoczne jest pod inną ścieżką (np. konwerter USB-RS485 na innym porcie), nadpisz zmienną `SERIAL_PORT`:
+    **Serial Port:** By default, `detector_node` maps `/dev/ttyUSB0` from the host. If your device is visible at a different path (e.g., a USB-to-RS485 converter on another port), override the `SERIAL_PORT` variable:
     ```bash
     SERIAL_PORT=/dev/ttyACM0 docker compose -f docker/docker-compose.run.yml --profile detector up
     ```
 ---
 
-## Dokumentacja
+## Documentation
 
-Aby wygenerować dokumentację lokalnie, upewnij się, że masz zainstalowany Doxygen, a następnie wykonaj w głównym katalogu projektu (`ros2_ws`):
+To generate the documentation locally, make sure you have Doxygen installed, and then run the following command in the main project directory (`ros2_ws`):
 ```bash
 doxygen Doxyfile
 ```
-Wygenerowana dokumentacja znajdzie się w katalogu `doc/html/`.
+The generated documentation will be located in the `doc/html/` directory.
 
 ---
 
-## Zrzuty Ekranu Aplikacji
+## Application Screenshots
 
-### Zakładka "Panel Operatora"
-![Panel Operatora](images/Panel_Operatorski.png)
+### "Operator Panel" Tab
+!Operator Panel
 
-### Zakładka "Parametry"
-![Parametry](images/Parametry.png)
+### "Parameters" Tab
+!Parameters
 
-### Zakładka "Wykres"
-![Wykres](images/Wykres.png)
+### "Chart" Tab
+!Chart
 
-### Zakładka "Notatki"
-![Notatki](images/Notatki.png)
+### "Notes" Tab
+!Notes
