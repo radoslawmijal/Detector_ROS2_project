@@ -213,13 +213,13 @@ The generated documentation will be located in the `doc/html/` directory.
 ## Application Screenshots
 
 ### "Operator Panel" Tab
-!Operator Panel
+![Operator Panel](images/Panel_Operatorski.png)
 
 ### "Parameters" Tab
-!Parameters
+![Parameters](images/Parametry.png)
 
 ### "Chart" Tab
-!Chart
+![Chart](images/Wykres.png)
 
 ### "Notes" Tab
-!Notes
+![Notes](images/Notatki.png)
