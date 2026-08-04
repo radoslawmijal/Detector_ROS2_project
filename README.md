@@ -28,15 +28,20 @@ Interfejs graficzny (GUI) oparty na Qt6, który umożliwia pełną interakcję z
     *   Ustawianie domyślnych wartości parametrów.
     *   Regulacja czułości detektora w 6 predefiniowanych krokach (0-100%).
     *   Zapis i odczyt konfiguracji parametrów do/z pliku `*.json`.
+    *   Wybór panelu docelowego.
     *   **Narzędzie deweloperskie:** Wizualizacja surowych ramek (wysłanej i odebranej) w celu debugowania protokołu.
 *   **Wykres:**
     *   Dynamiczny wykres prezentujący dane ze wszystkich 12 kanałów w czasie rzeczywistym.
     *   Możliwość włączania i wyłączania widoczności poszczególnych kanałów oraz całych paneli.
     *   Funkcja zapisu danych z wykresu do pliku `*.csv`.
     *   Przycisk do czyszczenia danych na wykresie.
+    *   Przycisk do wysłania komendy zerowania wykrywacza.
+    *   Wybór panelu docelowego. 
 *   **Notatki:**
     *   Prosty edytor tekstu do zapisywania uwag i komentarzy dotyczących testów.
     *   Możliwość zapisu notatek do pliku `*.txt`.
+Ponadto zapewnione są logi, ze statusem działania operatora i detektora. Wyświetlane są one w dolnej części panelu oraz w terminalu.
+
 
 ### Węzeł Detektora (`detector_node`)
 Węzeł backendowy, który zarządza bezpośrednią komunikacją ze sprzętem.
@@ -44,6 +49,8 @@ Węzeł backendowy, który zarządza bezpośrednią komunikacją ze sprzętem.
 *   Udostępnia serwis ROS2 `/detector_command` do przyjmowania komend z GUI.
 *   Publikuje dane pomiarowe z detektora na topiku `/detector_data`.
 *   Zawiera sterownik (`DetectorDriver`) do niskopoziomowej komunikacji przez port szeregowy (RS-485), z obsługą pinu kierunku na platformach takich jak Raspberry Pi.
+* Zapewnione są logi w terminalu, ze statusem działania detektora.
+
 
 ### Symulator (`mock_detector.py`)
 Skrypt w języku Python, który symuluje działanie fizycznego urządzenia na wirtualnym porcie szeregowym. Umożliwia rozwój i testowanie oprogramowania bez dostępu do sprzętu.
@@ -116,7 +123,7 @@ Komunikacja z urządzeniem odbywa się za pomocą ramek o zdefiniowanej struktur
     ```
 
 Różnica między `ros2 run` a `ros2 launch`, to możliwość wyboru parametrów, takich jak baudrate, port oraz wersje programu dla RPi lub na laptopa. 
-Aby to zrobić, należy zmodyfikować plik `detector.launch.py` i wybrać odpowiednie parametry.
+Aby to zrobić, należy zmodyfikować plik `detector.params.yaml` i wybrać odpowiednie parametry.
 
 ---
 
@@ -203,13 +210,13 @@ Wygenerowana dokumentacja znajdzie się w katalogu `doc/html/`.
 ## Zrzuty Ekranu Aplikacji
 
 ### Zakładka "Panel Operatora"
-*Panel*
+![Panel Operatora](images/Panel_Operatorski.png)
 
 ### Zakładka "Parametry"
-*Parametry*
+![Parametry](images/Parametry.png)
 
 ### Zakładka "Wykres"
-*Wykres*
+![Wykres](images/Wykres.png)
 
 ### Zakładka "Notatki"
-*Notatki*
+![Notatki](images/Notatki.png)
