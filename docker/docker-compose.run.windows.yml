@@ -1,0 +1,36 @@
+x-runner-build: &runner-build
+  context: ..
+  dockerfile: docker/Dockerfile
+  target: runner
+
+x-runner-image: &runner-image witi_project/ros2_run:jazzy
+
+services:
+  detector_node:
+    build: *runner-build
+    image: *runner-image
+    profiles: ["detector"]
+    command: ros2 launch detector_node detector.launch.py
+    # Port szeregowy przekierowany z Windows przez usbipd-win do WSL2.
+    # Jeśli urządzenie widoczne jest pod inną ścieżką niż /dev/ttyUSB0, nadpisz SERIAL_PORT, np.:
+    #   SERIAL_PORT=/dev/ttyACM0 docker compose -f docker/docker-compose.run.windows.yml --profile detector up
+    devices:
+      - "${SERIAL_PORT:-/dev/ttyUSB0}:/dev/ttyUSB0"
+    environment:
+      # Do sterowania z innej maszyny w sieci (patrz README.windows.md, sekcja 10):
+      #   ROS_DISCOVERY_SERVER=<IP_LINUKSA>:11811 SERIAL_PORT=/dev/ttyUSB0 docker compose -f docker/docker-compose.run.windows.yml --profile detector up
+      - ROS_DISCOVERY_SERVER=${ROS_DISCOVERY_SERVER:-}
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}
+
+  operator_node:
+    build: *runner-build
+    image: *runner-image
+    profiles: ["operator"]
+    command: ros2 run operator_node operator_node
+    environment:
+      # host.docker.internal wskazuje na Windows, gdzie działa VcXsrv (patrz README.windows.md, sekcja 6).
+      - DISPLAY=host.docker.internal:0.0
+      - QT_X11_NO_MITSHM=1
+      - ROS_DISCOVERY_SERVER=${ROS_DISCOVERY_SERVER:-}
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}
+    # Uwaga: brak montowania /tmp/.X11-unix — ten socket nie istnieje na Windows.

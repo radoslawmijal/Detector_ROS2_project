@@ -18,6 +18,7 @@ services:
     devices:
       - "${SERIAL_PORT:-/dev/ttyUSB0}:/dev/ttyUSB0"
 
+
   operator_node:
     build: *runner-build
     image: *runner-image
